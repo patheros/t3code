@@ -5,3 +5,5 @@ export function createVoiceRecorder(
 ) {
   return new AudioModule.AudioRecorder(options);
 }
+
+export const createEnvironmentVoiceRecorder = createVoiceRecorder;

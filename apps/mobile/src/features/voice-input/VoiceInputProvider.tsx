@@ -1,6 +1,7 @@
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import { useAtomValue } from "@effect/atom-react";
-import { AudioModule, RecordingPresets, type RecordingStatus } from "expo-audio";
+import { RecordingPresets, type RecordingStatus } from "expo-audio";
+import * as Haptics from "expo-haptics";
 import { File } from "expo-file-system";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { useCallback, useSyncExternalStore } from "react";
@@ -16,7 +17,7 @@ import {
   rememberMicrophones,
 } from "../../lib/microphonePriority";
 import { getLocalVoiceTranscriber } from "../../native/voiceTranscription";
-import { createVoiceRecorder } from "../../native/voiceRecorder";
+import { createEnvironmentVoiceRecorder, createVoiceRecorder } from "../../native/voiceRecorder";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
 import { getNativeShowcaseScene } from "../showcase/nativeShowcaseScene";
 import {
@@ -124,7 +125,7 @@ export const voiceInputAtom = Atom.make((get) => {
     create: (destination) =>
       destination === "local"
         ? createVoiceRecorder(VOICE_RECORDING_OPTIONS)
-        : new AudioModule.AudioRecorder(VOICE_RECORDING_OPTIONS),
+        : createEnvironmentVoiceRecorder(VOICE_RECORDING_OPTIONS),
     onStatus: (status: RecordingStatus) => {
       session.controller.handleRecorderStatus({
         isFinished: status.isFinished,
@@ -193,6 +194,7 @@ export const voiceInputAtom = Atom.make((get) => {
     },
     publishAudioLevels: (levels) => audioLevels.set(levels),
     keepAwake: () => keepScreenAwake(`voice-input:${++keepAwakeSequence}`),
+    onRecordingStarted: () => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light),
   });
   get.subscribe(voiceRouteAtom, () => session.controller.cancel());
   get.subscribe(voiceInputAvailableAtom, (available) => {

@@ -7,6 +7,7 @@ import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.modules.ModuleDefinitionBuilder
+import java.io.File
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
@@ -110,17 +111,27 @@ class T3VoiceTranscriptionModule : Module() {
     AsyncFunction("decodeRecording").Coroutine { uri: String ->
       val context = requireNotNull(appContext.reactContext)
       withContext(Dispatchers.IO) {
-        require(android.net.Uri.parse(uri).scheme == "file") { "Expected a local recording." }
-        withRecordedPcm(context, uri) { pcm -> pcm.readBytes() }
+        val parsed = android.net.Uri.parse(uri)
+        require(parsed.scheme == "file") { "Expected a local recording." }
+        // The live recorder already writes 16 kHz mono PCM, which has no container to decode.
+        if (parsed.path?.endsWith(".pcm") == true) {
+          File(requireNotNull(parsed.path)).readBytes().also {
+            requireCompleteAudio(it.isNotEmpty() && it.size % 2 == 0) {
+              "The recording did not contain complete audio samples."
+            }
+          }
+        } else {
+          withRecordedPcm(context, uri) { pcm -> pcm.readBytes() }
+        }
       }
     }
   }
 
   private fun ModuleDefinitionBuilder.defineLiveRecorder() {
     Class(LiveVoiceRecorder::class) {
-      Constructor {
+      Constructor { fileOnly: Boolean ->
         check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-        LiveVoiceRecorder(requireNotNull(appContext.reactContext), appContext, scope) {
+        LiveVoiceRecorder(requireNotNull(appContext.reactContext), appContext, scope, fileOnly) {
           recorders.remove(it)
         }.also { recorders[it.id] = it }
       }

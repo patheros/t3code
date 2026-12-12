@@ -17,14 +17,18 @@ import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.job
+import kotlinx.coroutines.withTimeout
 
 @RequiresApi(31)
 internal class LiveVoiceRecorder(
   private val context: Context,
   appContext: AppContext,
   private val scope: CoroutineScope,
+  /** Records to the PCM file only, for recordings another engine transcribes after Stop. */
+  private val fileOnly: Boolean,
   private val onRelease: (String) -> Unit
 ) : SharedObject(appContext) {
   val id = UUID.randomUUID().toString()
@@ -36,12 +40,17 @@ internal class LiveVoiceRecorder(
   private var inputSelection: Job? = null
   private var inputCanceled = false
   private var inferenceStarted = false
+  private var recordingStarted = false
   val uri: String? get() = capture?.file?.let { Uri.fromFile(it).toString() }
 
   @Suppress("TooGenericExceptionCaught") // Release native handles for every setup failure.
-  fun prepare() {
-    check(capture?.isRecording != true) { "Another voice recording is active." }
+  suspend fun prepare() {
+    // A capture prepared for a session that never started recording is only pre-roll; drop it.
+    check(!(recordingStarted && capture?.isRecording == true)) {
+      "Another voice recording is active."
+    }
     capture?.abort()
+    recordingStarted = false
     pipe?.close()
     inputCanceled = false
     inferenceStarted = false
@@ -64,7 +73,7 @@ internal class LiveVoiceRecorder(
       .build()
     try {
       check(recorder.state == AudioRecord.STATE_INITIALIZED) { "The microphone could not prepare." }
-      val output = PcmPipe.open()
+      val output = if (fileOnly) null else PcmPipe.open()
       try {
         val file = File.createTempFile("dictation-live-", ".pcm", context.cacheDir)
         capture = LivePcmCapture(
@@ -98,21 +107,26 @@ internal class LiveVoiceRecorder(
             }
           },
           file,
-          output
+          output ?: DiscardedPcmOutput
         )
         audio = recorder
         pipe = output
       } catch (error: Throwable) {
-        output.close()
+        output?.close()
         throw error
       }
     } catch (error: Throwable) {
       recorder.release()
       throw error
     }
+    startCapture()
   }
 
-  fun record() {
+  /**
+   * Starts the microphone before the app shows it is recording and keeps everything it hears, so
+   * a word spoken right as recording appears is never cut off by the microphone's startup delay.
+   */
+  private suspend fun startCapture() {
     val recording = requireNotNull(capture) { "The microphone is not prepared." }
     recording.start(scope, Double.POSITIVE_INFINITY) { error ->
       emit(
@@ -126,6 +140,18 @@ internal class LiveVoiceRecorder(
         )
       )
     }
+    try {
+      withTimeout(MICROPHONE_START_TIMEOUT_MILLIS) { recording.awaitAudio() }
+    } catch (error: TimeoutCancellationException) {
+      recording.abort()
+      throw VoiceTranscriptionException("incomplete-audio", "The microphone could not start.", error)
+    }
+  }
+
+  fun record() {
+    val recording = requireNotNull(capture) { "The microphone is not prepared." }
+    check(recording.isRecording) { "The microphone stopped before recording started." }
+    recordingStarted = true
   }
 
   suspend fun stop() {
@@ -199,4 +225,17 @@ internal class LiveVoiceRecorder(
     pipe?.close()
     onRelease(id)
   }
+}
+
+// Bluetooth headsets can take about a second to switch into microphone mode.
+private const val MICROPHONE_START_TIMEOUT_MILLIS = 3000L
+
+private object DiscardedPcmOutput : PcmOutput {
+  override suspend fun write(buffer: ByteArray, count: Int) = Unit
+
+  override fun finish() = Unit
+
+  override fun verifyConsumed() = Unit
+
+  override fun close() = Unit
 }

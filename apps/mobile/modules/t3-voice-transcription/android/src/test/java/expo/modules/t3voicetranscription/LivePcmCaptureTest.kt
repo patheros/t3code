@@ -189,4 +189,48 @@ class LivePcmCaptureTest {
       }
     }
   }
+
+  @Test fun awaitAudioWaitsForTheFirstCapturedAudioAndKeepsIt() = runTest {
+    val source = Source()
+    val output = Output()
+    val file = File.createTempFile("live-capture-test-", ".pcm")
+    val first = ByteArray(3200) { (it % 251).toByte() }
+    val capture = LivePcmCapture(source, file, output, testScheduler.timeSource)
+    try {
+      capture.start(this, 300.0) {}
+      val ready = async(start = CoroutineStart.UNDISPATCHED) { capture.awaitAudio() }
+      source.reading.receive()
+      assertFalse(ready.isCompleted)
+      source.chunks.send(first)
+      ready.await()
+      assertTrue(capture.isRecording)
+      assertArrayEquals(first, file.readBytes())
+    } finally {
+      capture.cancel()
+      file.delete()
+    }
+  }
+
+  @Test fun awaitAudioFailsWhenTheMicrophoneStopsBeforeSupplyingAudio() = runTest {
+    val source = object : PcmCaptureSource {
+      override val capacityBytes = 32000
+
+      override fun start() = error("The microphone could not start.")
+
+      override suspend fun read(buffer: ByteArray, blocking: Boolean) = 0
+
+      override fun stop() = Unit
+
+      override fun release() = Unit
+    }
+    val file = File.createTempFile("live-capture-test-", ".pcm")
+    val capture = LivePcmCapture(source, file, Output(), testScheduler.timeSource)
+    try {
+      capture.start(this, 300.0) {}
+      assertTrue(runCatching { capture.awaitAudio() }.isFailure)
+    } finally {
+      capture.cancel()
+      file.delete()
+    }
+  }
 }

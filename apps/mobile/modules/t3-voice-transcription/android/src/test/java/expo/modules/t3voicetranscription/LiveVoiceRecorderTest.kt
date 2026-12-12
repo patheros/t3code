@@ -49,13 +49,15 @@ class LiveVoiceRecorderTest {
 
   @Test fun preparingAgainReleasesTheUnusedMicrophone() = runTest {
     withAppContext { context, appContext ->
-      val recorder = LiveVoiceRecorder(context, appContext, this) {}
+      val recorder = LiveVoiceRecorder(context, appContext, this, fileOnly = false) {}
       try {
         recorder.prepare()
         val previous = ReflectionHelpers.getField<AudioRecord>(recorder, "audio")
-        assertEquals(AudioRecord.STATE_INITIALIZED, previous.state)
+        // Prepare starts capture early, so a session that never records must not block the next.
         recorder.prepare()
         assertEquals(AudioRecord.STATE_UNINITIALIZED, previous.state)
+        val current = ReflectionHelpers.getField<AudioRecord>(recorder, "audio")
+        assertTrue(current !== previous)
       } finally {
         recorder.sharedObjectDidRelease()
       }
@@ -74,7 +76,7 @@ class LiveVoiceRecorderTest {
         )
         val file = File.createTempFile("recorder-stop-test-", ".pcm")
         val capture = LivePcmCapture(source, file, pipe, testScheduler.timeSource)
-        val recorder = LiveVoiceRecorder(context, appContext, this) {}
+        val recorder = LiveVoiceRecorder(context, appContext, this, fileOnly = false) {}
         ReflectionHelpers.setField(recorder, "capture", capture)
         ReflectionHelpers.setField(recorder, "pipe", pipe)
         try {

@@ -18,7 +18,9 @@ type GoogleTranscriptionModule = {
   prepare(id: number): Promise<PreparedGoogleTranscription>;
   transcribe(id: number, uri: string, locale: string, mode: number): Promise<string>;
   cancel(id: number): Promise<void>;
-  readonly LiveVoiceRecorder?: new () => NativeVoiceRecorder<RecordingStatus, RecorderState>;
+  readonly LiveVoiceRecorder?: new (
+    fileOnly: boolean,
+  ) => NativeVoiceRecorder<RecordingStatus, RecorderState>;
   startLive?(id: number, uri: string, locale: string, mode: number): Promise<string>;
 };
 
@@ -42,9 +44,10 @@ const nativeErrorMessages: Readonly<Record<string, string | Msg>> = {
 
 let nextOperationId = 0;
 
-export function createLiveVoiceRecorder() {
+/** `fileOnly` records PCM for transcription after Stop instead of feeding on-device recognition. */
+export function createLiveVoiceRecorder(fileOnly = false) {
   return Number(Platform.Version) >= 31 && native?.LiveVoiceRecorder
-    ? new native.LiveVoiceRecorder()
+    ? new native.LiveVoiceRecorder(fileOnly)
     : null;
 }
 
