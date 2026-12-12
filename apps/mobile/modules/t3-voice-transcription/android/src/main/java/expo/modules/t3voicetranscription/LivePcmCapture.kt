@@ -40,6 +40,7 @@ internal class LivePcmCapture(
   @Volatile private var worker: Job? = null
   private val completion = CompletableDeferred<Result<Unit>>()
   private val microphoneStopped = CompletableDeferred<Result<Unit>>()
+  private val audioArrived = CompletableDeferred<Unit>()
 
   @Volatile private var stopping = false
   private var sourceStopped = false
@@ -75,6 +76,7 @@ internal class LivePcmCapture(
       )
       if (microphoneStopped.complete(result)) onFinished(result.exceptionOrNull())
       completion.complete(result)
+      audioArrived.complete(Unit)
     }.also { job ->
       job.invokeOnCompletion { error ->
         if (!completion.isCompleted) {
@@ -84,6 +86,7 @@ internal class LivePcmCapture(
           microphoneStopped.complete(result)
           runCatching { output.finish() }
         }
+        audioArrived.complete(Unit)
       }
     }
   }
@@ -147,6 +150,7 @@ internal class LivePcmCapture(
           )
         }
         bytes += count
+        audioArrived.complete(Unit)
         var peak = 0
         for (i in 0 until count step 2) {
           val sample = ((buffer[i].toInt() and 255) or (buffer[i + 1].toInt() shl 8)).toShort()
@@ -174,6 +178,18 @@ internal class LivePcmCapture(
 
   suspend fun awaitFinished() = completion.await().getOrThrow()
 
+  /**
+   * Suspends until the microphone has delivered its first audio, so callers can tell the user to
+   * speak only once nothing they say can be lost. Throws if the microphone failed first.
+   */
+  suspend fun awaitAudio() {
+    audioArrived.await()
+    if (bytes == 0L) {
+      microphoneStopped.await().getOrThrow()
+      throw VoiceTranscriptionException("incomplete-audio", "The microphone stopped supplying audio.")
+    }
+  }
+
   suspend fun awaitMicrophoneStopped() {
     microphoneStopped.await()
   }
@@ -187,6 +203,7 @@ internal class LivePcmCapture(
       val result = finishSource(Result.failure(CancellationException("Capture was cancelled.")))
       completion.complete(result)
       microphoneStopped.complete(result)
+      audioArrived.complete(Unit)
     }
   }
 

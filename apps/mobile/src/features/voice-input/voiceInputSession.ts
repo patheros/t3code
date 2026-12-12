@@ -52,6 +52,8 @@ export type VoiceInputSessionDependencies = Omit<
   readonly publishAudioLevels: (levels: ReadonlyArray<number>) => void;
   /** Holds the screen awake while recording; returns the release. */
   readonly keepAwake: () => () => void;
+  /** Tells the user the microphone is live, so they know they can start speaking. */
+  readonly onRecordingStarted?: () => void;
 };
 
 export function createVoiceInputTarget(
@@ -241,6 +243,7 @@ export class VoiceInputSession {
   }
 
   private startRecordingActivity(): void {
+    this.dependencies.onRecordingStarted?.();
     this.releaseKeepAwake = this.dependencies.keepAwake();
     this.sampleRecording();
     this.meteringInterval = setInterval(() => this.sampleRecording(), VOICE_METERING_INTERVAL_MS);
