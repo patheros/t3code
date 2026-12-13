@@ -14123,5 +14123,24 @@
     ")"
   ],
   "c868b348e6b2f4b0": "Remover da fila",
-  "a8edc9a3b31cf829": "Remover da fila?"
+  "a8edc9a3b31cf829": "Remover da fila?",
+  "99dc2bc33b72657d": "Contas",
+  "783bc75769839629": "Adicionar conta",
+  "62f4cc87aff78b03": "Não foi possível acessar o serviço de login.",
+  "fea90ee47f932ac2": "Falha ao entrar. Tente novamente.",
+  "53e86678f96f40a9": "Esta conta não pode entrar com um código enviado por e-mail.",
+  "13a0f3ad1e87b7d6": "Esta conta precisa de uma etapa de login que este app não suporta.",
+  "fea14a806dc7216a": "Esta conta já está conectada.",
+  "07a68af36898c19b": "Digite o e-mail da conta T3 que deseja adicionar. Enviaremos um código de login para ele.",
+  "5f906399845f916b": "E-mail",
+  "1aeb08d0bf9bcace": "Enviar código",
+  "d133c3c750136112": ["Digite o código enviado para ", ["email"], "."],
+  "b5ebabf3c9fd38f5": "Usar outro e-mail",
+  "91ac61e4512197ed": ["Sair de ", ["email"], "?"],
+  "b88629ce74c782ad": "Os servidores dela serão removidos deste dispositivo. Sua outra conta continua conectada.",
+  "a4e63102348e413e": "Não foi possível concluir a saída",
+  "1cae0753b3a542db": "Conta principal",
+  "7358fc924eb75c35": "Gerenciar conta",
+  "9d39603f0ff2b7e8": "Entre em uma segunda conta com um código por e-mail para acessar também os servidores dela.",
+  "3ae3d64f03a65178": "2 contas"
 }

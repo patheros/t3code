@@ -78,6 +78,11 @@ export const managedRelaySessionAtom = Atom.make<ManagedRelaySession | null>(nul
   Atom.withLabel("managed-relay:session"),
 );
 
+/** Accounts signed in beside the primary one, on clients that allow several. */
+export const managedRelayAdditionalSessionsAtom = Atom.make<ReadonlyArray<ManagedRelaySession>>(
+  [],
+).pipe(Atom.keepAlive, Atom.withLabel("managed-relay:additional-sessions"));
+
 const managedRelaySessionControls = new WeakMap<ManagedRelaySession, ManagedRelaySessionControl>();
 
 export function createManagedRelaySession(input: ManagedRelaySessionInput): ManagedRelaySession {
@@ -184,14 +189,50 @@ export function setManagedRelaySession(
   registry.set(managedRelaySessionAtom, createManagedRelaySession(input));
 }
 
+export function setManagedRelayAdditionalSessions(
+  registry: AtomRegistry.AtomRegistry,
+  inputs: ReadonlyArray<ManagedRelaySessionInput>,
+): void {
+  const current = registry.get(managedRelayAdditionalSessionsAtom);
+  const next = inputs.map((input) => {
+    const existing = current.find((session) => session.accountId === input.accountId);
+    const control = existing && managedRelaySessionControls.get(existing);
+    if (existing === undefined || control === undefined) return createManagedRelaySession(input);
+    control.updateReadClerkToken(input.readClerkToken);
+    return existing;
+  });
+  if (next.length !== current.length || next.some((session, index) => session !== current[index])) {
+    registry.set(managedRelayAdditionalSessionsAtom, next);
+  }
+}
+
+/** Every signed-in account's session, the primary one first. */
+export const managedRelaySessionsAtom = Atom.make((get) => {
+  const primary = get(managedRelaySessionAtom);
+  const additional = get(managedRelayAdditionalSessionsAtom);
+  return primary === null
+    ? additional
+    : [primary, ...additional.filter((session) => session.accountId !== primary.accountId)];
+}).pipe(Atom.keepAlive, Atom.withLabel("managed-relay:sessions"));
+
+/** Emits when the set of signed-in accounts changes. */
 export function managedRelayAccountChanges(
   registry: AtomRegistry.AtomRegistry,
 ): Stream.Stream<string | null> {
-  return AtomRegistry.toStream(registry, managedRelaySessionAtom).pipe(
-    Stream.map((session) => session?.accountId ?? null),
+  return AtomRegistry.toStream(registry, managedRelaySessionsAtom).pipe(
+    Stream.map((sessions) =>
+      sessions.length === 0 ? null : sessions.map((session) => session.accountId).join(" "),
+    ),
     Stream.changes,
     Stream.drop(1),
   );
+}
+
+function findManagedRelaySession(
+  sessions: ReadonlyArray<ManagedRelaySession>,
+  accountId: string,
+): ManagedRelaySession | undefined {
+  return sessions.find((session) => session.accountId === accountId);
 }
 
 function readSessionClerkToken(
@@ -220,8 +261,8 @@ function requireSessionClerkToken(
   accountId: string,
   action: keyof typeof SIGN_IN_BEFORE,
 ): Effect.Effect<string, ManagedRelaySessionError> {
-  const session = registry.get(managedRelaySessionAtom);
-  if (!session || session.accountId !== accountId) {
+  const session = findManagedRelaySession(registry.get(managedRelaySessionsAtom), accountId);
+  if (!session) {
     return Effect.fail(new ManagedRelaySessionError(translatableMessage(SIGN_IN_BEFORE[action])));
   }
   return readSessionClerkToken(session);
@@ -278,8 +319,8 @@ function requireClerkToken(
   get: Atom.AtomContext,
   accountId: string,
 ): Effect.Effect<string, ManagedRelaySessionError> {
-  const session = get(managedRelaySessionAtom);
-  if (!session || session.accountId !== accountId) {
+  const session = findManagedRelaySession(get(managedRelaySessionsAtom), accountId);
+  if (!session) {
     return Effect.fail(
       new ManagedRelaySessionError(
         translatableMessage(msg("Sign in to T3 Connect before loading relay data.")),

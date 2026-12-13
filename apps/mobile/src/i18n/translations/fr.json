@@ -14184,5 +14184,24 @@
     ")"
   ],
   "c868b348e6b2f4b0": "Retirer de la file d’attente",
-  "a8edc9a3b31cf829": "Retirer de la file d’attente ?"
+  "a8edc9a3b31cf829": "Retirer de la file d’attente ?",
+  "99dc2bc33b72657d": "Comptes",
+  "783bc75769839629": "Ajouter un compte",
+  "62f4cc87aff78b03": "Impossible de joindre le service de connexion.",
+  "fea90ee47f932ac2": "La connexion a échoué. Réessayez.",
+  "53e86678f96f40a9": "Ce compte ne peut pas se connecter avec un code envoyé par e-mail.",
+  "13a0f3ad1e87b7d6": "Ce compte nécessite une étape de connexion que cette app ne prend pas en charge.",
+  "fea14a806dc7216a": "Ce compte est déjà connecté.",
+  "07a68af36898c19b": "Saisissez l’e-mail du compte T3 à ajouter. Nous lui enverrons un code de connexion.",
+  "5f906399845f916b": "E-mail",
+  "1aeb08d0bf9bcace": "Envoyer le code",
+  "d133c3c750136112": ["Saisissez le code envoyé à ", ["email"], "."],
+  "b5ebabf3c9fd38f5": "Utiliser une autre adresse e-mail",
+  "91ac61e4512197ed": ["Se déconnecter de ", ["email"], " ?"],
+  "b88629ce74c782ad": "Ses serveurs sont retirés de cet appareil. Votre autre compte reste connecté.",
+  "a4e63102348e413e": "Impossible de terminer la déconnexion",
+  "1cae0753b3a542db": "Compte principal",
+  "7358fc924eb75c35": "Gérer le compte",
+  "9d39603f0ff2b7e8": "Connectez-vous à un second compte avec un code par e-mail pour accéder aussi à ses serveurs.",
+  "3ae3d64f03a65178": "2 comptes"
 }

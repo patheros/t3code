@@ -13916,5 +13916,24 @@
     ")"
   ],
   "c868b348e6b2f4b0": "Remove from queue",
-  "a8edc9a3b31cf829": "Remove from queue?"
+  "a8edc9a3b31cf829": "Remove from queue?",
+  "99dc2bc33b72657d": "Accounts",
+  "783bc75769839629": "Add account",
+  "62f4cc87aff78b03": "Could not reach the sign-in service.",
+  "fea90ee47f932ac2": "Sign-in failed. Try again.",
+  "53e86678f96f40a9": "This account cannot sign in with an emailed code.",
+  "13a0f3ad1e87b7d6": "This account needs a sign-in step this app does not support.",
+  "fea14a806dc7216a": "This account is already signed in.",
+  "07a68af36898c19b": "Enter the email of the T3 account to add. We’ll email it a sign-in code.",
+  "5f906399845f916b": "Email",
+  "1aeb08d0bf9bcace": "Send code",
+  "d133c3c750136112": ["Enter the code sent to ", ["email"], "."],
+  "b5ebabf3c9fd38f5": "Use a different email",
+  "91ac61e4512197ed": ["Sign out of ", ["email"], "?"],
+  "b88629ce74c782ad": "Its servers are removed from this device. Your other account stays signed in.",
+  "a4e63102348e413e": "Could not finish signing out",
+  "1cae0753b3a542db": "Main account",
+  "7358fc924eb75c35": "Manage account",
+  "9d39603f0ff2b7e8": "Sign in to a second account by emailed code to reach its servers too.",
+  "3ae3d64f03a65178": "2 accounts"
 }

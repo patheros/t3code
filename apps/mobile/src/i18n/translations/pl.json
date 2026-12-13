@@ -15232,5 +15232,24 @@
     ")"
   ],
   "c868b348e6b2f4b0": "Usuń z kolejki",
-  "a8edc9a3b31cf829": "Usuń z kolejki?"
+  "a8edc9a3b31cf829": "Usuń z kolejki?",
+  "99dc2bc33b72657d": "Konta",
+  "783bc75769839629": "Dodaj konto",
+  "62f4cc87aff78b03": "Nie udało się połączyć z usługą logowania.",
+  "fea90ee47f932ac2": "Logowanie nie powiodło się. Spróbuj ponownie.",
+  "53e86678f96f40a9": "To konto nie może zalogować się kodem wysłanym e-mailem.",
+  "13a0f3ad1e87b7d6": "To konto wymaga kroku logowania, którego ta aplikacja nie obsługuje.",
+  "fea14a806dc7216a": "To konto jest już zalogowane.",
+  "07a68af36898c19b": "Wpisz adres e-mail konta T3, które chcesz dodać. Wyślemy na niego kod logowania.",
+  "5f906399845f916b": "E-mail",
+  "1aeb08d0bf9bcace": "Wyślij kod",
+  "d133c3c750136112": ["Wpisz kod wysłany na adres ", ["email"], "."],
+  "b5ebabf3c9fd38f5": "Użyj innego adresu e-mail",
+  "91ac61e4512197ed": ["Wylogować z konta ", ["email"], "?"],
+  "b88629ce74c782ad": "Jego serwery zostaną usunięte z tego urządzenia. Twoje drugie konto pozostanie zalogowane.",
+  "a4e63102348e413e": "Nie udało się dokończyć wylogowania",
+  "1cae0753b3a542db": "Konto główne",
+  "7358fc924eb75c35": "Zarządzaj kontem",
+  "9d39603f0ff2b7e8": "Zaloguj się do drugiego konta kodem z e-maila, aby mieć dostęp także do jego serwerów.",
+  "3ae3d64f03a65178": "2 konta"
 }

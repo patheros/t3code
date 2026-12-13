@@ -123,6 +123,7 @@ const discovered = (
     },
     linkedAt: "2026-10-01T00:00:00.000Z",
   },
+  accountId: "user-1",
   availability: "online",
   status:
     machine === undefined

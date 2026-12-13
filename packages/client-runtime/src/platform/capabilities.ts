@@ -6,7 +6,7 @@ import {
 } from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import type * as Option from "effect/Option";
+import * as Option from "effect/Option";
 
 import type { ConnectionAttemptError } from "../connection/model.ts";
 
@@ -27,13 +27,31 @@ export interface CloudSessionIdentity {
   readonly accountId: string;
 }
 
+export interface CloudSessionAccount {
+  readonly identity: CloudSessionIdentity;
+  readonly clerkToken: Effect.Effect<string, ConnectionAttemptError>;
+}
+
+/** `identity` and `clerkToken` are the primary account's. */
 export class CloudSession extends Context.Service<
   CloudSession,
   {
     readonly identity: Effect.Effect<Option.Option<CloudSessionIdentity>>;
     readonly clerkToken: Effect.Effect<string, ConnectionAttemptError>;
+    /** Every signed-in account, primary first. Omitted by clients that allow one account. */
+    readonly accounts?: Effect.Effect<ReadonlyArray<CloudSessionAccount>>;
   }
 >()("@t3tools/client-runtime/platform/capabilities/CloudSession") {}
+
+export const cloudSessionAccounts = (
+  session: CloudSession["Service"],
+): Effect.Effect<ReadonlyArray<CloudSessionAccount>> =>
+  session.accounts ??
+  session.identity.pipe(
+    Effect.map((identity) =>
+      Option.isSome(identity) ? [{ identity: identity.value, clerkToken: session.clerkToken }] : [],
+    ),
+  );
 
 export class RelayDeviceIdentity extends Context.Service<
   RelayDeviceIdentity,

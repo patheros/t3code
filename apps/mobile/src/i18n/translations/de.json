@@ -14177,5 +14177,24 @@
     ")"
   ],
   "c868b348e6b2f4b0": "Aus Warteschlange entfernen",
-  "a8edc9a3b31cf829": "Aus Warteschlange entfernen?"
+  "a8edc9a3b31cf829": "Aus Warteschlange entfernen?",
+  "99dc2bc33b72657d": "Konten",
+  "783bc75769839629": "Konto hinzufügen",
+  "62f4cc87aff78b03": "Der Anmeldedienst ist nicht erreichbar.",
+  "fea90ee47f932ac2": "Anmeldung fehlgeschlagen. Versuche es erneut.",
+  "53e86678f96f40a9": "Dieses Konto kann sich nicht mit einem per E-Mail gesendeten Code anmelden.",
+  "13a0f3ad1e87b7d6": "Dieses Konto benötigt einen Anmeldeschritt, den diese App nicht unterstützt.",
+  "fea14a806dc7216a": "Dieses Konto ist bereits angemeldet.",
+  "07a68af36898c19b": "Gib die E-Mail-Adresse des T3-Kontos ein, das du hinzufügen möchtest. Wir senden einen Anmeldecode an diese Adresse.",
+  "5f906399845f916b": "E-Mail",
+  "1aeb08d0bf9bcace": "Code senden",
+  "d133c3c750136112": ["Gib den Code ein, der an ", ["email"], " gesendet wurde."],
+  "b5ebabf3c9fd38f5": "Andere E-Mail-Adresse verwenden",
+  "91ac61e4512197ed": ["Von ", ["email"], " abmelden?"],
+  "b88629ce74c782ad": "Seine Server werden von diesem Gerät entfernt. Dein anderes Konto bleibt angemeldet.",
+  "a4e63102348e413e": "Abmeldung konnte nicht abgeschlossen werden",
+  "1cae0753b3a542db": "Hauptkonto",
+  "7358fc924eb75c35": "Konto verwalten",
+  "9d39603f0ff2b7e8": "Melde dich per E-Mail-Code bei einem zweiten Konto an, um auch dessen Server zu erreichen.",
+  "3ae3d64f03a65178": "2 Konten"
 }

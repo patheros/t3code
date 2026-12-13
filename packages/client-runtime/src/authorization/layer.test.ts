@@ -13,9 +13,11 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
+import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as TestClock from "effect/testing/TestClock";
 
 import * as ManagedRelay from "../relay/managedRelay.ts";
+import * as RelayEnvironmentDiscovery from "../relay/discovery.ts";
 import * as RpcHttp from "../rpc/http.ts";
 import * as ClientCapabilities from "../platform/capabilities.ts";
 import * as RemoteEnvironmentAuthorization from "./service.ts";
@@ -127,6 +129,9 @@ const makeHarness = Effect.fn("TestRemoteAuthorization.makeHarness")(function* (
   readonly beforeBootstrap?: Effect.Effect<void, ManagedRelay.ManagedRelayClientError>;
   readonly beforePut?: Effect.Effect<void>;
   readonly clerkToken?: ClientCapabilities.CloudSession["Service"]["clerkToken"];
+  readonly accounts?: ClientCapabilities.CloudSession["Service"]["accounts"];
+  /** The account discovery lists the environment under. */
+  readonly listedAccountId?: string;
   readonly credentials?: ReadonlyArray<readonly [string, ConnectionCredential]>;
   readonly directWebSocketHeaders?: boolean;
 }) {
@@ -226,7 +231,41 @@ const makeHarness = Effect.fn("TestRemoteAuthorization.makeHarness")(function* (
         Layer.succeed(ClientCapabilities.CloudSession, {
           identity: Ref.get(session),
           clerkToken: input.clerkToken ?? Effect.succeed("clerk-session"),
+          ...(input.accounts === undefined ? {} : { accounts: input.accounts }),
         }),
+        input.listedAccountId === undefined
+          ? Layer.empty
+          : Layer.effect(
+              RelayEnvironmentDiscovery.RelayEnvironmentDiscovery,
+              SubscriptionRef.make<RelayEnvironmentDiscovery.RelayEnvironmentDiscoveryState>({
+                ...RelayEnvironmentDiscovery.EMPTY_RELAY_ENVIRONMENT_DISCOVERY_STATE,
+                listed: true,
+                environments: new Map([
+                  [
+                    ENVIRONMENT_ID,
+                    {
+                      environment: {
+                        environmentId: ENVIRONMENT_ID,
+                        label: DESCRIPTOR.label,
+                        endpoint: BOOTSTRAP.endpoint,
+                        linkedAt: "2026-06-01T00:00:00.000Z",
+                      },
+                      accountId: input.listedAccountId,
+                      availability: "online",
+                      status: Option.none(),
+                      error: Option.none(),
+                    },
+                  ],
+                ]),
+              }).pipe(
+                Effect.map((state) =>
+                  RelayEnvironmentDiscovery.RelayEnvironmentDiscovery.of({
+                    state,
+                    refresh: Effect.void,
+                  }),
+                ),
+              ),
+            ),
         Layer.succeed(ClientCapabilities.RelayDeviceIdentity, {
           deviceId: Effect.succeedSome("device-1"),
         }),
@@ -1236,6 +1275,31 @@ describe("RemoteEnvironmentAuthorization", () => {
         expect(loaded.httpAuthorization.accessToken).toBe("loaded-token");
       }).pipe(Effect.provide(harness.layer));
       expect(yield* Ref.get(harness.bootstrapCalls)).toBe(1);
+    }),
+  );
+
+  it.effect("asks the relay as the signed-in account that lists the environment", () =>
+    Effect.gen(function* () {
+      const account = (accountId: string) => ({
+        identity: { accountId },
+        clerkToken: Effect.succeed(`clerk-${accountId}`),
+      });
+      const harness = yield* makeHarness({
+        responses: [Response.json(DESCRIPTOR), accessToken("second-account-token")],
+        accounts: Effect.succeed([account("account-1"), account("account-2")]),
+        listedAccountId: "account-2",
+      });
+      yield* Effect.gen(function* () {
+        const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
+        const authorized = yield* remote.authorizeDpopHttp({
+          expectedEnvironmentId: ENVIRONMENT_ID,
+        });
+        expect(authorized.httpAuthorization.accessToken).toBe("second-account-token");
+      }).pipe(Effect.provide(harness.layer));
+      expect((yield* Ref.get(harness.relayInputs)).map((request) => request.clerkToken)).toEqual([
+        "clerk-account-2",
+      ]);
+      expect((yield* Ref.get(harness.tokens)).get(ENVIRONMENT_ID)?.accountId).toBe("account-2");
     }),
   );
 

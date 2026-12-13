@@ -36,6 +36,7 @@ import { isNearbyAddress } from "../connection/routes.ts";
 import { fetchRemoteEnvironmentDescriptor } from "../environment/descriptor.ts";
 import { environmentEndpointUrl } from "../environment/endpoint.ts";
 import * as ClientCapabilities from "../platform/capabilities.ts";
+import * as RelayEnvironmentDiscovery from "../relay/discovery.ts";
 import * as ManagedRelay from "../relay/managedRelay.ts";
 import * as TokenStore from "./tokenStore.ts";
 import * as Clock from "effect/Clock";
@@ -47,6 +48,7 @@ import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Scope from "effect/Scope";
 import * as Semaphore from "effect/Semaphore";
+import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as HttpClient from "effect/http/HttpClient";
 
 import {
@@ -191,6 +193,9 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
   const signer = yield* ManagedRelay.ManagedRelayDpopSigner;
   const relay = yield* ManagedRelay.ManagedRelayClient;
   const cloudSession = yield* ClientCapabilities.CloudSession;
+  const discovery = yield* Effect.serviceOption(
+    RelayEnvironmentDiscovery.RelayEnvironmentDiscovery,
+  );
   const deviceIdentity = yield* ClientCapabilities.RelayDeviceIdentity;
   const presentation = yield* ClientCapabilities.ClientPresentation;
   const tokenStore = yield* TokenStore.RemoteDpopAccessTokenStore;
@@ -347,13 +352,39 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
       ...translatableDetail(msg("Waiting for the T3 Connect sign-in to load.")),
     });
 
+  // Survives discovery relisting, which briefly empties its state.
+  const environmentOwners = new Map<EnvironmentId, string>();
+
+  /** The signed-in account whose T3 Connect listing holds the environment. */
+  const accountFor = Effect.fnUntraced(function* (environmentId: EnvironmentId) {
+    const accounts = yield* ClientCapabilities.cloudSessionAccounts(cloudSession);
+    const primary = accounts[0];
+    if (primary === undefined || accounts.length === 1 || Option.isNone(discovery)) {
+      return Option.fromNullishOr(primary);
+    }
+    const listing = yield* SubscriptionRef.get(discovery.value.state);
+    const listedOwner = listing.environments.get(environmentId)?.accountId;
+    if (listedOwner !== undefined) environmentOwners.set(environmentId, listedOwner);
+    let owner = environmentOwners.get(environmentId);
+    if (owner === undefined) {
+      const cached = yield* tokenStore.get(environmentId);
+      owner = Option.isSome(cached) ? cached.value.accountId : undefined;
+    }
+    const account = accounts.find((candidate) => candidate.identity.accountId === owner);
+    if (account !== undefined) return Option.some(account);
+    // An environment no account lists gets the relay's answer for the primary account.
+    return listing.listed ? Option.some(primary) : Option.none();
+  });
+
   const assertSession = Effect.fnUntraced(function* (
+    environmentId: EnvironmentId,
     identity: ClientCapabilities.CloudSessionIdentity,
   ) {
-    const current = yield* cloudSession.identity;
-    if (Option.isNone(current) || current.value !== identity) {
+    const current = yield* accountFor(environmentId);
+    if (Option.isNone(current) || current.value.identity !== identity) {
       return yield* sessionChanged();
     }
+    return current.value;
   });
 
   // Called under tokenLock so a late rejection cannot remove a newer credential.
@@ -372,14 +403,14 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
     environmentId: EnvironmentId,
     identity: ClientCapabilities.CloudSessionIdentity,
   ) {
-    yield* assertSession(identity);
-    const clerkToken = yield* cloudSession.clerkToken.pipe(
+    const account = yield* assertSession(environmentId, identity);
+    const clerkToken = yield* account.clerkToken.pipe(
       Effect.withSpan("relay.connection.cloudSessionToken.resolve"),
     );
     const deviceId = yield* deviceIdentity.deviceId.pipe(
       Effect.withSpan("relay.connection.deviceIdentity.resolve"),
     );
-    yield* assertSession(identity);
+    yield* assertSession(environmentId, identity);
     const connected = yield* relay
       .connectEnvironment({
         clerkToken,
@@ -394,7 +425,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
         actual: connected.environmentId,
       });
     }
-    yield* assertSession(identity);
+    yield* assertSession(environmentId, identity);
     return connected;
   });
 
@@ -429,7 +460,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
               }),
           ),
         );
-      yield* assertSession(identity);
+      yield* assertSession(environmentId, identity);
       const access = yield* exchangeRemoteDpopAccessToken({
         httpBaseUrl: bootstrap.endpoint.httpBaseUrl,
         credential: bootstrap.credential,
@@ -461,11 +492,11 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
   const getDpopToken = Effect.fn("clientRuntime.connection.remote.getDpopToken")(function* (
     input: Parameters<RemoteEnvironmentAuthorization["Service"]["authorizeDpopHttp"]>[0],
   ) {
-    const session = yield* cloudSession.identity;
+    const session = yield* accountFor(input.expectedEnvironmentId);
     if (Option.isNone(session)) {
       return yield* sessionPending();
     }
-    const identity = session.value;
+    const identity = session.value.identity;
     const thumbprint = yield* signer.thumbprint.pipe(
       Effect.mapError(
         () =>
@@ -478,7 +509,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
     );
     const selected = yield* tokenLock.withPermits(1)(
       Effect.gen(function* () {
-        yield* assertSession(identity);
+        yield* assertSession(input.expectedEnvironmentId, identity);
         const now = yield* Clock.currentTimeMillis;
         const cached = yield* tokenStore
           .get(input.expectedEnvironmentId)
@@ -520,12 +551,12 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
             tokenLock.withPermits(1)(
               Effect.gen(function* () {
                 const { token } = issued;
-                yield* assertSession(identity);
+                yield* assertSession(input.expectedEnvironmentId, identity);
                 yield* tokenStore
                   .put(token)
                   .pipe(Effect.withSpan("environment.authorization.accessToken.persist"));
-                const current = yield* cloudSession.identity;
-                if (Option.isNone(current) || current.value !== identity) {
+                const current = yield* accountFor(input.expectedEnvironmentId);
+                if (Option.isNone(current) || current.value.identity !== identity) {
                   yield* removeRejectedToken(input.expectedEnvironmentId, token.accessToken);
                   return yield* sessionChanged();
                 }
@@ -571,7 +602,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
       "connection.remote_token_cache": selected.fromCache ? "hit" : "miss",
     });
     const issued = yield* selected.issued;
-    yield* assertSession(identity);
+    yield* assertSession(input.expectedEnvironmentId, identity);
     return { ...issued, fromCache: selected.fromCache, identity };
   });
 
@@ -769,7 +800,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
     if (selected.fromCache) {
       const cachedSocket = yield* openSocket(selected, CACHED_ENDPOINT_SOCKET_TIMEOUT_MS);
       if (Result.isSuccess(cachedSocket)) {
-        yield* assertSession(selected.identity);
+        yield* assertSession(input.expectedEnvironmentId, selected.identity);
         return cachedSocket.success;
       }
       if (cachedSocket.failure._tag === "ConnectionBlockedError" && !staleRelayDescriptor) {
@@ -780,7 +811,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
       if (endpoint !== undefined && cachedSocket.failure._tag !== "EnvironmentAuthInvalidError") {
         return yield* mapDpopSocketError(cachedSocket.failure, connectionMethod);
       }
-      yield* assertSession(selected.identity);
+      yield* assertSession(input.expectedEnvironmentId, selected.identity);
       selected = yield* getDpopToken({
         ...input,
         rejectedAccessToken: selected.token.accessToken,
@@ -795,7 +826,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
       }
       return yield* mapDpopSocketError(socket.failure, connectionMethod);
     }
-    yield* assertSession(selected.identity);
+    yield* assertSession(input.expectedEnvironmentId, selected.identity);
     return socket.success;
   });
 
