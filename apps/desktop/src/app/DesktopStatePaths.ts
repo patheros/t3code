@@ -16,8 +16,7 @@ export function resolveDesktopBaseDir(input: {
   readonly t3Home: Option.Option<string>;
 }): string {
   return Option.getOrElse(normalizeConfiguredBaseDir(input.t3Home), () =>
-    // Fork: keep state apart from the official app's ~/.t3.
-    input.joinPath(input.homeDirectory, ".t3-fork"),
+    input.joinPath(input.homeDirectory, ".t3"),
   );
 }
 
