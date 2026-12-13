@@ -1,3 +1,4 @@
+import { useNowMinuteMs } from "../../lib/clock";
 import { useAtomValue } from "@effect/atom-react";
 import { uuidv4 } from "../../lib/uuid";
 import { use } from "react";
@@ -31,17 +32,16 @@ import {
   useWorkspacePaneState,
 } from "../layout/AdaptiveWorkspaceLayout";
 import { HomeScreen } from "./HomeScreen";
-import { useHomeListOptions } from "./home-list-options";
+import { THREAD_ACTIVITY_WINDOW_HOURS, useHomeListOptions } from "./home-list-options";
 import {
   runWhenHomeCovered,
   useAtomValueWhileVisible,
   useHomeRouteVisible,
 } from "./home-route-visibility";
-import {
-  buildHomeProjectScopes,
-  resolveHomeProjectFilterScope,
-  sortHomeProjectScopes,
-} from "./homeThreadList";
+import { buildHomeProjectScopes, sortHomeProjectScopes } from "./homeThreadList";
+import { resolveHomeProjectFilterScopes } from "@t3tools/client-runtime/state/home-project-scopes";
+import { isThreadInActivityWindow } from "@t3tools/client-runtime/state/thread-activity-window";
+import { useThreadListV2ShelfPreferences } from "../threads/use-thread-list-v2-shelf-preferences";
 import { usePendingTaskListActions } from "./usePendingTaskListActions";
 import { useThreadListActions } from "./useThreadListActions";
 import {
@@ -75,7 +75,7 @@ export function HomeRouteScreen() {
   useThreadListOnScreen(
     visible && !searching && (!layout.usesSplitView || Boolean(nativePrimaryColumn)),
   );
-  const threads = useLaunchingThreads(
+  const loadedThreads = useLaunchingThreads(
     useAtomValueWhileVisible(
       searching ? searchThreadShellsAtom : steadyNavigationThreadShellsAtom,
       visible,
@@ -146,8 +146,21 @@ export function HomeRouteScreen() {
   const {
     options: listOptions,
     setSelectedEnvironmentId,
-    setSelectedProjectKey,
+    setSelectedProjectKeys,
+    setActivityWithinHours,
   } = useHomeListOptions(availableEnvironmentIds);
+  const { projectGroupingAvailable, boringSidebarEnabled, toggleProjectGrouping } =
+    useThreadListV2ShelfPreferences();
+  // Search reaches every thread; the activity window only trims the resting list.
+  const activityWithinHours = searching ? null : listOptions.activityWithinHours;
+  // Rechecked each minute, so a thread ages out without new activity elsewhere.
+  const nowMs = useNowMinuteMs(activityWithinHours !== null);
+  const threads = useMemo(() => {
+    if (activityWithinHours === null) return loadedThreads;
+    return loadedThreads.filter((thread) =>
+      isThreadInActivityWindow(thread, { nowMs, withinHours: activityWithinHours }),
+    );
+  }, [loadedThreads, activityWithinHours, nowMs]);
   const selectedEnvironmentId = listOptions.selectedEnvironmentId;
   const projectScopes = useMemo(
     () =>
@@ -176,9 +189,13 @@ export function HomeRouteScreen() {
       })),
     [projectScopes, threads],
   );
-  const selectedProjectKey =
-    resolveHomeProjectFilterScope(projectScopes, projects, listOptions)?.key ?? null;
-  const selectionResetKey = `${selectedEnvironmentId ?? "all"}:${selectedProjectKey ?? "all"}:${searchQuery.trim()}`;
+  const selectedProjectKeys =
+    resolveHomeProjectFilterScopes(projectScopes, projects, listOptions)?.map(
+      (scope) => scope.key,
+    ) ?? null;
+  const selectionResetKey = `${selectedEnvironmentId ?? "all"}:${selectedProjectKeys?.join(",") ?? "all"}:${listOptions.activityWithinHours ?? "any"}:${searchQuery.trim()}`;
+  const openProjectPicker = () =>
+    navigation.navigate("ThreadListProjectFilter", { projects: projectFilterOptions });
   const [lastSelectionResetKey, setLastSelectionResetKey] = useState(selectionResetKey);
   const resetSelection = lastSelectionResetKey !== selectionResetKey;
   if (resetSelection) {
@@ -212,15 +229,29 @@ export function HomeRouteScreen() {
           accessibilityLabel: gt`Search threads`,
         }}
         filter={{
-          customized: selectedEnvironmentId !== null || selectedProjectKey !== null,
+          customized:
+            selectedEnvironmentId !== null ||
+            selectedProjectKeys !== null ||
+            listOptions.activityWithinHours !== null,
           items: buildHomeListFilterMenuItems(
             {
               environments,
               projects: projectFilterOptions,
               selectedEnvironmentId,
-              selectedProjectKey,
+              selectedProjectKeys,
+              activityWithinHours: listOptions.activityWithinHours,
+              activityWindowHours: THREAD_ACTIVITY_WINDOW_HOURS,
+              ...(projectGroupingAvailable
+                ? {
+                    projectGrouping: {
+                      grouped: boringSidebarEnabled,
+                      onToggle: toggleProjectGrouping,
+                    },
+                  }
+                : {}),
               onEnvironmentChange: setSelectedEnvironmentId,
-              onProjectChange: setSelectedProjectKey,
+              onOpenProjectPicker: openProjectPicker,
+              onActivityWindowChange: setActivityWithinHours,
               ...(hasSelectableThreads && !effectiveSelection.active
                 ? { onSelectThreads: () => setSelection(enterThreadSelection()) }
                 : {}),
@@ -248,7 +279,9 @@ export function HomeRouteScreen() {
         onRenameThread={renameThread}
         onRegenerateThreadTitle={regenerateThreadTitle}
         onEnvironmentChange={setSelectedEnvironmentId}
-        onProjectChange={setSelectedProjectKey}
+        onOpenProjectPicker={openProjectPicker}
+        onResetProjects={() => setSelectedProjectKeys(null)}
+        projectFilterOptions={projectFilterOptions}
         onOpenSettings={() => selectTab("settings")}
         onOpenThread={selectThreadRoute}
         onSearchQueryChange={setSearchQuery}
@@ -275,7 +308,7 @@ export function HomeRouteScreen() {
         projectSortOrder={listOptions.projectSortOrder}
         searchQuery={searchQuery}
         selectedEnvironmentId={selectedEnvironmentId}
-        selectedProjectKey={selectedProjectKey}
+        selectedProjectKeys={selectedProjectKeys}
         selection={effectiveSelection}
         threads={threads}
         visible={visible}

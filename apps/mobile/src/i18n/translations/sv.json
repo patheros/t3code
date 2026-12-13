@@ -14016,5 +14016,24 @@
   "1cae0753b3a542db": "Huvudkonto",
   "7358fc924eb75c35": "Hantera konto",
   "9d39603f0ff2b7e8": "Logga in på ett andra konto med en kod via e-post för att även nå dess servrar.",
-  "3ae3d64f03a65178": "2 konton"
+  "3ae3d64f03a65178": "2 konton",
+  "2efc3a752cd1f1d3": [
+    ["count", "plural", { "one": [["count"], " projekt"], "other": [["count"], " projekt"] }]
+  ],
+  "700f43c9c88215ac": "När som helst",
+  "d32c691e83ca3701": [
+    ["count", "plural", { "=1": "Senaste timmen", "other": ["Senaste ", ["count"], " timmarna"] }]
+  ],
+  "078bd75007c43748": [
+    ["count", "plural", { "=1": "Senaste dygnet", "other": ["Senaste ", ["count"], " dagarna"] }]
+  ],
+  "5a6f466b4ae36c04": "Senaste veckan",
+  "ccbbc3e6068263d0": "Gruppera efter projekt",
+  "b6275933d0631d03": "Projekt…",
+  "f929c3a91457d075": "Aktivitet",
+  "9a85c85796eedd1a": "Projekt",
+  "7b2dd546b6044777": "Stäng projektfilter",
+  "aedff4fbb9fd0a34": "Rensa projektsökning",
+  "1cbfaef1298f4455": ["Visa bara ", ["project"]],
+  "a71993f3744afddb": "Bara"
 }

@@ -521,6 +521,10 @@
       "types": "./src/state/homeProjectScopes.ts",
       "default": "./src/state/homeProjectScopes.ts"
     },
+    "./state/thread-activity-window": {
+      "types": "./src/state/threadActivityWindow.ts",
+      "default": "./src/state/threadActivityWindow.ts"
+    },
     "./state/thread-order-hold": {
       "types": "./src/state/threadOrderHold.ts",
       "default": "./src/state/threadOrderHold.ts"

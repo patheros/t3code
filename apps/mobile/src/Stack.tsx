@@ -39,6 +39,7 @@ import { PullRequestReviewersScreen } from "./features/pull-requests/PullRequest
 import { PullRequestLabelsScreen } from "./features/pull-requests/PullRequestLabelsScreen";
 import { PullRequestEditScreen } from "./features/pull-requests/PullRequestEditScreen";
 import { PullRequestFilterSearchScreen } from "./features/pull-requests/PullRequestFilterSearchScreen";
+import { ThreadListProjectFilterScreen } from "./features/home/ThreadListProjectFilterScreen";
 import { IssueAssigneesScreen } from "./features/issues/IssueAssigneesScreen";
 import { IssueEditScreen } from "./features/issues/IssueEditScreen";
 import { IssueLabelsScreen } from "./features/issues/IssueLabelsScreen";
@@ -652,6 +653,10 @@ const RootStackConfig = createWorkspaceStackNavigator({
     }),
     PullRequestFilterSearch: createNativeStackScreen({
       screen: PullRequestFilterSearchScreen,
+      options: SEARCH_SHEET_ROUTE,
+    }),
+    ThreadListProjectFilter: createNativeStackScreen({
+      screen: ThreadListProjectFilterScreen,
       options: SEARCH_SHEET_ROUTE,
     }),
     PullRequestDiscussion: createNativeStackScreen({

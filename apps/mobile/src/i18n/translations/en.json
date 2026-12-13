@@ -13935,5 +13935,45 @@
   "1cae0753b3a542db": "Main account",
   "7358fc924eb75c35": "Manage account",
   "9d39603f0ff2b7e8": "Sign in to a second account by emailed code to reach its servers too.",
-  "3ae3d64f03a65178": "2 accounts"
+  "3ae3d64f03a65178": "2 accounts",
+  "2efc3a752cd1f1d3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " project"],
+        "other": [["count"], " projects"]
+      }
+    ]
+  ],
+  "700f43c9c88215ac": "Any time",
+  "d32c691e83ca3701": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Last hour",
+        "other": ["Last ", ["count"], " hours"]
+      }
+    ]
+  ],
+  "078bd75007c43748": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Last day",
+        "other": ["Last ", ["count"], " days"]
+      }
+    ]
+  ],
+  "5a6f466b4ae36c04": "Last week",
+  "ccbbc3e6068263d0": "Group by project",
+  "b6275933d0631d03": "Projects…",
+  "f929c3a91457d075": "Activity",
+  "9a85c85796eedd1a": "Projects",
+  "7b2dd546b6044777": "Close project filter",
+  "aedff4fbb9fd0a34": "Clear project search",
+  "1cbfaef1298f4455": ["Show only ", ["project"]],
+  "a71993f3744afddb": "Only"
 }

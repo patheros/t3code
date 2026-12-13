@@ -15251,5 +15251,51 @@
   "1cae0753b3a542db": "Konto główne",
   "7358fc924eb75c35": "Zarządzaj kontem",
   "9d39603f0ff2b7e8": "Zaloguj się do drugiego konta kodem z e-maila, aby mieć dostęp także do jego serwerów.",
-  "3ae3d64f03a65178": "2 konta"
+  "3ae3d64f03a65178": "2 konta",
+  "2efc3a752cd1f1d3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " projekt"],
+        "few": [["count"], " projekty"],
+        "many": [["count"], " projektów"],
+        "other": [["count"], " projektu"]
+      }
+    ]
+  ],
+  "700f43c9c88215ac": "Dowolny czas",
+  "d32c691e83ca3701": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Ostatnia godzina",
+        "few": ["Ostatnie ", ["count"], " godziny"],
+        "many": ["Ostatnie ", ["count"], " godzin"],
+        "other": ["Ostatnie ", ["count"], " godziny"]
+      }
+    ]
+  ],
+  "078bd75007c43748": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Ostatni dzień",
+        "few": ["Ostatnie ", ["count"], " dni"],
+        "many": ["Ostatnie ", ["count"], " dni"],
+        "other": ["Ostatnie ", ["count"], " dnia"]
+      }
+    ]
+  ],
+  "5a6f466b4ae36c04": "Ostatni tydzień",
+  "ccbbc3e6068263d0": "Grupuj według projektu",
+  "b6275933d0631d03": "Projekty…",
+  "f929c3a91457d075": "Aktywność",
+  "9a85c85796eedd1a": "Projekty",
+  "7b2dd546b6044777": "Zamknij filtr projektów",
+  "aedff4fbb9fd0a34": "Wyczyść wyszukiwanie projektów",
+  "1cbfaef1298f4455": ["Pokaż tylko ", ["project"]],
+  "a71993f3744afddb": "Tylko"
 }

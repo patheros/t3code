@@ -14196,5 +14196,24 @@
   "1cae0753b3a542db": "Hauptkonto",
   "7358fc924eb75c35": "Konto verwalten",
   "9d39603f0ff2b7e8": "Melde dich per E-Mail-Code bei einem zweiten Konto an, um auch dessen Server zu erreichen.",
-  "3ae3d64f03a65178": "2 Konten"
+  "3ae3d64f03a65178": "2 Konten",
+  "2efc3a752cd1f1d3": [
+    ["count", "plural", { "one": [["count"], " Projekt"], "other": [["count"], " Projekte"] }]
+  ],
+  "700f43c9c88215ac": "Beliebiger Zeitraum",
+  "d32c691e83ca3701": [
+    ["count", "plural", { "=1": "Letzte Stunde", "other": ["Letzte ", ["count"], " Stunden"] }]
+  ],
+  "078bd75007c43748": [
+    ["count", "plural", { "=1": "Letzter Tag", "other": ["Letzte ", ["count"], " Tage"] }]
+  ],
+  "5a6f466b4ae36c04": "Letzte Woche",
+  "ccbbc3e6068263d0": "Nach Projekt gruppieren",
+  "b6275933d0631d03": "Projekte…",
+  "f929c3a91457d075": "Aktivität",
+  "9a85c85796eedd1a": "Projekte",
+  "7b2dd546b6044777": "Projektfilter schließen",
+  "aedff4fbb9fd0a34": "Projektsuche leeren",
+  "1cbfaef1298f4455": ["Nur ", ["project"], " anzeigen"],
+  "a71993f3744afddb": "Nur"
 }

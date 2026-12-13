@@ -111,6 +111,50 @@ export function resolveHomeProjectFilterScope(
   return pickableProjectGroups(scopes).find((scope) => scope.key === key) ?? null;
 }
 
+/**
+ * The project scopes a multi-project filter keeps, in list order. Null means every project:
+ * nothing is picked, or none of the picks still exists.
+ */
+export function resolveHomeProjectFilterScopes(
+  scopes: ReadonlyArray<HomeProjectScope>,
+  projects: ReadonlyArray<EnvironmentProject>,
+  options: {
+    readonly selectedProjectKeys: ReadonlyArray<string> | null;
+    readonly projectGroupingMode: SidebarProjectGroupingMode;
+  },
+): ReadonlyArray<HomeProjectScope> | null {
+  if (options.selectedProjectKeys === null) return null;
+  const picked = new Set(
+    options.selectedProjectKeys.map((key) =>
+      resolveScratchProjectScopeKey(key, projects, {
+        sidebarProjectGroupingMode: options.projectGroupingMode,
+        sidebarProjectGroupingOverrides: {},
+      }),
+    ),
+  );
+  const kept = pickableProjectGroups(scopes).filter((scope) => picked.has(scope.key));
+  return kept.length === 0 ? null : kept;
+}
+
+/** One scope covering several picked projects, so single-scope filtering reads all of them. */
+export function combineHomeProjectScopes(
+  scopes: ReadonlyArray<HomeProjectScope> | null,
+): HomeProjectScope | null {
+  if (scopes === null) return null;
+  const [first, ...rest] = scopes;
+  if (first === undefined) return null;
+  if (rest.length === 0) return first;
+  return {
+    key: scopes.map((scope) => scope.key).join("\n"),
+    title: scopes.map((scope) => scope.title).join(", "),
+    representative: first.representative,
+    projects: scopes.flatMap((scope) => scope.projects),
+    projectRefs: scopes.flatMap((scope) => scope.projectRefs),
+    pinned: false,
+    archived: false,
+  };
+}
+
 export function findHomeProjectScope(
   scopes: ReadonlyArray<HomeProjectScope>,
   key: string | null,

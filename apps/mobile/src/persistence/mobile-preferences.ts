@@ -64,7 +64,12 @@ const isHostPressureDismissal = Schema.is(HostPressureDismissal);
 
 const ThreadListFilters = Schema.Struct({
   environmentId: Schema.NullOr(EnvironmentId),
+  /** Superseded by projectKeys; read only when projectKeys is absent. */
   projectKey: Schema.NullOr(Schema.String),
+  /** The picked projects. Null or absent: every project, including ones added later. */
+  projectKeys: Schema.optionalKey(Schema.NullOr(Schema.Array(Schema.String))),
+  /** Hides threads with no activity in this many hours. Null or absent: no limit. */
+  activityWithinHours: Schema.optionalKey(Schema.NullOr(Schema.Number)),
 });
 export type ThreadListFilters = typeof ThreadListFilters.Type;
 
@@ -182,6 +187,8 @@ export interface Preferences {
   readonly threadRowLayout?: Readonly<Record<string, ReadonlyArray<string>>>;
   readonly workingShelfEnabled?: boolean;
   readonly boringSidebarEnabled?: boolean;
+  /** The thread list's own grouping switch; grouping needs boringSidebarEnabled too. */
+  readonly threadListProjectGroupingOff?: boolean;
   /** The kind of question the Workflows tab's Needs you list was last narrowed to. */
   readonly workflowQuestionKind?: string;
   readonly useLastProjectForNewThreads?: boolean;
@@ -289,6 +296,7 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     threadRowLayout?: Readonly<Record<string, ReadonlyArray<string>>>;
     workingShelfEnabled?: boolean;
     boringSidebarEnabled?: boolean;
+    threadListProjectGroupingOff?: boolean;
     workflowQuestionKind?: string;
     useLastProjectForNewThreads?: boolean;
     lastThreadProject?: typeof ThreadProject.Type;
@@ -475,6 +483,9 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   }
   if (typeof parsed.boringSidebarEnabled === "boolean") {
     preferences.boringSidebarEnabled = parsed.boringSidebarEnabled;
+  }
+  if (typeof parsed.threadListProjectGroupingOff === "boolean") {
+    preferences.threadListProjectGroupingOff = parsed.threadListProjectGroupingOff;
   }
   if (typeof parsed.workflowQuestionKind === "string") {
     preferences.workflowQuestionKind = parsed.workflowQuestionKind;

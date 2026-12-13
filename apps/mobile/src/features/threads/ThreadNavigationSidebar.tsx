@@ -1,3 +1,5 @@
+import { useNowMinuteMs } from "../../lib/clock";
+import { useNavigation } from "@react-navigation/native";
 import { useGT, useMessages } from "gt-react-native";
 import { useActiveNewTask } from "../../state/active-new-task";
 import { ThreadUndoNotice } from "../home/ThreadUndoNotice";
@@ -63,7 +65,12 @@ import { useSidebarRowThreadKey } from "./useSidebarRowThreadKey";
 import { useThreadJumpShortcuts } from "../keyboard/threadKeyboardShortcuts";
 import { requestThreadMessageJump } from "./threadMessageJump";
 import { useThreadListSearchMatches } from "./useThreadListSearchMatches";
-import { useHomeListOptions } from "../home/home-list-options";
+import { THREAD_ACTIVITY_WINDOW_HOURS, useHomeListOptions } from "../home/home-list-options";
+import {
+  combineHomeProjectScopes,
+  resolveHomeProjectFilterScopes,
+} from "@t3tools/client-runtime/state/home-project-scopes";
+import { isThreadInActivityWindow } from "@t3tools/client-runtime/state/thread-activity-window";
 import { useAtomValueWhileVisible } from "../home/home-route-visibility";
 import {
   buildHomeListFilterMenuItems,
@@ -72,7 +79,6 @@ import {
 import {
   buildHomeProjectScopes,
   homeProjectIconFallbacksByKey,
-  resolveHomeProjectFilterScope,
   sortHomeProjectScopes,
 } from "../home/homeThreadList";
 import { SwipeableScrollGateProvider, useSwipeableScrollGate } from "../home/thread-swipe-actions";
@@ -171,12 +177,13 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   const workspace = useWorkspaceTabControls();
   const listRef = useRef<LegendListRef>(null);
   const projects = useProjects();
+  const navigation = useNavigation();
   const tabActive = use(NativeWorkspaceTabActivityContext)?.active ?? true;
   const searching = props.searchQuery.trim().length > 0;
   // The workspace keeps a hidden sidebar mounted. Search results read live rows, so the held
   // list is off screen and catches up meanwhile.
   useThreadListOnScreen(tabActive && props.visible && !searching);
-  const threads = useAtomValueWhileVisible(
+  const loadedThreads = useAtomValueWhileVisible(
     searching ? searchThreadShellsAtom : steadyNavigationThreadShellsAtom,
     tabActive,
   );
@@ -202,7 +209,6 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   } = threadListActions;
   const [selection, setSelection] = useState<ThreadSelectionState>(IDLE_THREAD_SELECTION);
   const pendingTasks = usePendingNewTasks();
-  const launchingThreads = useLaunchingThreads(threads);
   const activeNewTask = useActiveNewTask();
   const queuedThreadKeys = useQueuedThreadKeys();
   const selectDetail = useSelectWorkspaceDetail();
@@ -217,8 +223,19 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   const availableEnvironmentIds = new Set(
     environments.map((environment) => environment.environmentId),
   );
-  const { options, setSelectedEnvironmentId, setSelectedProjectKey } =
+  const { options, setSelectedEnvironmentId, setActivityWithinHours } =
     useHomeListOptions(availableEnvironmentIds);
+  // Search reaches every thread; the activity window only trims the resting list.
+  const activityWithinHours = searching ? null : options.activityWithinHours;
+  // Rechecked each minute, so a thread ages out without new activity elsewhere.
+  const nowMs = useNowMinuteMs(activityWithinHours !== null);
+  const threads = useMemo(() => {
+    if (activityWithinHours === null) return loadedThreads;
+    return loadedThreads.filter((thread) =>
+      isThreadInActivityWindow(thread, { nowMs, withinHours: activityWithinHours }),
+    );
+  }, [loadedThreads, activityWithinHours, nowMs]);
+  const launchingThreads = useLaunchingThreads(threads);
   const searchEnvironmentIds =
     options.selectedEnvironmentId === null
       ? workspaceEnvironments
@@ -273,7 +290,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
       ),
     [projectScopes],
   );
-  const selectedProjectScope = resolveHomeProjectFilterScope(projectScopes, projects, options);
+  const selectedProjectScopes = resolveHomeProjectFilterScopes(projectScopes, projects, options);
+  const selectedProjectScope = combineHomeProjectScopes(selectedProjectScopes);
   // This map reaches LegendList's extraData, which re-renders every row whenever it changes
   // identity; the hook keeps it stable.
   const {
@@ -323,11 +341,13 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     snoozedShelfExpanded,
     workingShelfEnabled,
     workingShelfExpanded,
+    projectGroupingAvailable,
     boringSidebarEnabled,
     collapsedProjectFolderKeys,
     toggleSettledShelf,
     toggleSnoozedShelf,
     toggleWorkingShelf,
+    toggleProjectGrouping,
     toggleProjectFolder,
   } = useThreadListV2ShelfPreferences();
   const {
@@ -340,7 +360,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     enabled: boringSidebarEnabled,
     projectScopes,
     threads: launchingThreads,
-    filterScope: selectedProjectScope,
+    filterScopes: selectedProjectScopes,
     collapsedKeys: collapsedProjectFolderKeys,
     selectedThreadKey,
   });
@@ -737,15 +757,30 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
         accessibilityLabel: gt`Search threads`,
       }}
       filter={{
-        customized: options.selectedEnvironmentId !== null || selectedProjectKey !== null,
+        customized:
+          options.selectedEnvironmentId !== null ||
+          selectedProjectKey !== null ||
+          options.activityWithinHours !== null,
         items: buildHomeListFilterMenuItems(
           {
             environments,
             projects: projectFilterOptions,
             selectedEnvironmentId: options.selectedEnvironmentId,
-            selectedProjectKey,
+            selectedProjectKeys: selectedProjectScopes?.map((scope) => scope.key) ?? null,
+            activityWithinHours: options.activityWithinHours,
+            activityWindowHours: THREAD_ACTIVITY_WINDOW_HOURS,
+            ...(projectGroupingAvailable
+              ? {
+                  projectGrouping: {
+                    grouped: boringSidebarEnabled,
+                    onToggle: toggleProjectGrouping,
+                  },
+                }
+              : {}),
             onEnvironmentChange: setSelectedEnvironmentId,
-            onProjectChange: setSelectedProjectKey,
+            onOpenProjectPicker: () =>
+              navigation.navigate("ThreadListProjectFilter", { projects: projectFilterOptions }),
+            onActivityWindowChange: setActivityWithinHours,
             ...(visibleThreads.length > 0 && !selectionMode
               ? { onSelectThreads: () => startSelection() }
               : {}),

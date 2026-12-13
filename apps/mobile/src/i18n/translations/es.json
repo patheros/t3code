@@ -14162,5 +14162,24 @@
   "1cae0753b3a542db": "Cuenta principal",
   "7358fc924eb75c35": "Gestionar cuenta",
   "9d39603f0ff2b7e8": "Inicia sesión en una segunda cuenta con un código por correo para acceder también a sus servidores.",
-  "3ae3d64f03a65178": "2 cuentas"
+  "3ae3d64f03a65178": "2 cuentas",
+  "2efc3a752cd1f1d3": [
+    ["count", "plural", { "one": [["count"], " proyecto"], "other": [["count"], " proyectos"] }]
+  ],
+  "700f43c9c88215ac": "Cualquier momento",
+  "d32c691e83ca3701": [
+    ["count", "plural", { "=1": "Última hora", "other": ["Últimas ", ["count"], " horas"] }]
+  ],
+  "078bd75007c43748": [
+    ["count", "plural", { "=1": "Último día", "other": ["Últimos ", ["count"], " días"] }]
+  ],
+  "5a6f466b4ae36c04": "Última semana",
+  "ccbbc3e6068263d0": "Agrupar por proyecto",
+  "b6275933d0631d03": "Proyectos…",
+  "f929c3a91457d075": "Actividad",
+  "9a85c85796eedd1a": "Proyectos",
+  "7b2dd546b6044777": "Cerrar filtro de proyectos",
+  "aedff4fbb9fd0a34": "Borrar búsqueda de proyectos",
+  "1cbfaef1298f4455": ["Mostrar solo ", ["project"]],
+  "a71993f3744afddb": "Solo"
 }
