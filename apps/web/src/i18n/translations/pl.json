@@ -25067,5 +25067,38 @@
   "020d18c320e5dd3f": "Przenieś niżej",
   "f706aecb14cff5d5": ["Wejście: ", ["tokens"], ", ", ["cached"], " z pamięci podręcznej"],
   "4dfea773d58f15a8": ["Wejście: ", ["tokens"]],
-  "a9de1f058a7e1f55": ["Wyjście: ", ["tokens"]]
+  "a9de1f058a7e1f55": ["Wyjście: ", ["tokens"]],
+  "4f09ba9d1a81dbcf": "Uśpij wątki",
+  "b682fca3d108f9f3": "Wybudź uśpione wątki",
+  "dfb368bf2925dac5": "Dokończ wątki",
+  "e05174446600074d": "Ukryj projekt",
+  "d32c691e83ca3701": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Ostatnia godzina",
+        "few": ["Ostatnie ", ["count"], " godziny"],
+        "many": ["Ostatnie ", ["count"], " godzin"],
+        "other": ["Ostatnie ", ["count"], " godziny"]
+      }
+    ]
+  ],
+  "078bd75007c43748": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Ostatni dzień",
+        "few": ["Ostatnie ", ["count"], " dni"],
+        "many": ["Ostatnie ", ["count"], " dni"],
+        "other": ["Ostatnie ", ["count"], " dnia"]
+      }
+    ]
+  ],
+  "5a6f466b4ae36c04": "Ostatni tydzień",
+  "01bf8abbf9409627": "Opcje widoku",
+  "ccbbc3e6068263d0": "Grupuj według projektu",
+  "265043bcaa80f5b3": "Aktywność",
+  "700f43c9c88215ac": "Dowolny czas"
 }

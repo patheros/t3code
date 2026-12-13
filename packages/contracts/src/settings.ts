@@ -568,6 +568,12 @@ export const ClientSettingsSchema = Schema.Struct({
   boringSidebarMultilineRows: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(false)),
   ),
+  /** The sidebar's own grouping switch; grouping needs boringSidebarEnabled too. */
+  boringSidebarGrouped: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  /** Hides sidebar threads with no activity in this many hours. Null: no limit. */
+  sidebarThreadActivityWindowHours: Schema.NullOr(Schema.Number).pipe(
+    Schema.withDecodingDefault(Effect.succeed(null)),
+  ),
   threadPopoutWindowsEnabled: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(false)),
   ),
@@ -2530,6 +2536,8 @@ export const ClientSettingsPatch = Schema.Struct({
   showSkillsInSlashMenu: Schema.optionalKey(Schema.Boolean),
   boringSidebarEnabled: Schema.optionalKey(Schema.Boolean),
   boringSidebarMultilineRows: Schema.optionalKey(Schema.Boolean),
+  boringSidebarGrouped: Schema.optionalKey(Schema.Boolean),
+  sidebarThreadActivityWindowHours: Schema.optionalKey(Schema.NullOr(Schema.Number)),
   threadPopoutWindowsEnabled: Schema.optionalKey(Schema.Boolean),
   toolCallVisibility: Schema.optionalKey(ToolCallVisibility),
   screenReaderAnnouncements: Schema.optionalKey(ScreenReaderAnnouncements),

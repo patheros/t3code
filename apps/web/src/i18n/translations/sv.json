@@ -23262,5 +23262,20 @@
   "020d18c320e5dd3f": "Flytta ned",
   "f706aecb14cff5d5": ["Indata: ", ["tokens"], ", ", ["cached"], " cachade"],
   "4dfea773d58f15a8": ["Indata: ", ["tokens"]],
-  "a9de1f058a7e1f55": ["Utdata: ", ["tokens"]]
+  "a9de1f058a7e1f55": ["Utdata: ", ["tokens"]],
+  "4f09ba9d1a81dbcf": "Snooza trådar",
+  "b682fca3d108f9f3": "Väck snoozade trådar",
+  "dfb368bf2925dac5": "Markera trådar som klara",
+  "e05174446600074d": "Dölj projekt",
+  "d32c691e83ca3701": [
+    ["count", "plural", { "=1": "Senaste timmen", "other": ["Senaste ", ["count"], " timmarna"] }]
+  ],
+  "078bd75007c43748": [
+    ["count", "plural", { "=1": "Senaste dygnet", "other": ["Senaste ", ["count"], " dagarna"] }]
+  ],
+  "5a6f466b4ae36c04": "Senaste veckan",
+  "01bf8abbf9409627": "Visningsalternativ",
+  "ccbbc3e6068263d0": "Gruppera efter projekt",
+  "265043bcaa80f5b3": "Aktivitet",
+  "700f43c9c88215ac": "När som helst"
 }

@@ -23421,5 +23421,20 @@
   "020d18c320e5dd3f": "Bajar",
   "f706aecb14cff5d5": ["Entrada: ", ["tokens"], ", ", ["cached"], " en caché"],
   "4dfea773d58f15a8": ["Entrada: ", ["tokens"]],
-  "a9de1f058a7e1f55": ["Salida: ", ["tokens"]]
+  "a9de1f058a7e1f55": ["Salida: ", ["tokens"]],
+  "4f09ba9d1a81dbcf": "Posponer hilos",
+  "b682fca3d108f9f3": "Reactivar hilos pospuestos",
+  "dfb368bf2925dac5": "Resolver hilos",
+  "e05174446600074d": "Ocultar proyecto",
+  "d32c691e83ca3701": [
+    ["count", "plural", { "=1": "Última hora", "other": ["Últimas ", ["count"], " horas"] }]
+  ],
+  "078bd75007c43748": [
+    ["count", "plural", { "=1": "Último día", "other": ["Últimos ", ["count"], " días"] }]
+  ],
+  "5a6f466b4ae36c04": "Última semana",
+  "01bf8abbf9409627": "Opciones de vista",
+  "ccbbc3e6068263d0": "Agrupar por proyecto",
+  "265043bcaa80f5b3": "Actividad",
+  "700f43c9c88215ac": "Cualquier momento"
 }

@@ -23429,5 +23429,20 @@
   "020d18c320e5dd3f": "Mover para baixo",
   "f706aecb14cff5d5": ["Entrada: ", ["tokens"], ", ", ["cached"], " em cache"],
   "4dfea773d58f15a8": ["Entrada: ", ["tokens"]],
-  "a9de1f058a7e1f55": ["Saída: ", ["tokens"]]
+  "a9de1f058a7e1f55": ["Saída: ", ["tokens"]],
+  "4f09ba9d1a81dbcf": "Adiar threads",
+  "b682fca3d108f9f3": "Despertar threads adiadas",
+  "dfb368bf2925dac5": "Concluir threads",
+  "e05174446600074d": "Ocultar projeto",
+  "d32c691e83ca3701": [
+    ["count", "plural", { "=1": "Última hora", "other": ["Últimas ", ["count"], " horas"] }]
+  ],
+  "078bd75007c43748": [
+    ["count", "plural", { "=1": "Último dia", "other": ["Últimos ", ["count"], " dias"] }]
+  ],
+  "5a6f466b4ae36c04": "Última semana",
+  "01bf8abbf9409627": "Opções de exibição",
+  "ccbbc3e6068263d0": "Agrupar por projeto",
+  "265043bcaa80f5b3": "Atividade",
+  "700f43c9c88215ac": "Qualquer momento"
 }

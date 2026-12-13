@@ -1,3 +1,5 @@
+import { SidebarViewMenu } from "./sidebar/SidebarViewMenu";
+import { isThreadInActivityWindow } from "@t3tools/client-runtime/state/thread-activity-window";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useGT, useMessages, plural, part } from "gt-react";
 import { m } from "../i18n/messages";
@@ -1051,7 +1053,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       );
     },
   });
-  const boringSidebarEnabled = useClientSettings((settings) => settings.boringSidebarEnabled);
+  const projectGroupingAvailable = useClientSettings((settings) => settings.boringSidebarEnabled);
+  const projectGrouped = useClientSettings((settings) => settings.boringSidebarGrouped);
+  const boringSidebarEnabled = projectGroupingAvailable && projectGrouped;
+  const activityWindowHours = useClientSettings(
+    (settings) => settings.sidebarThreadActivityWindowHours,
+  );
   const folderRowsMultiline = useClientSettings((settings) => settings.boringSidebarMultilineRows);
   const storedRowLayout = useClientSettings((settings) => settings.sidebarRowLayout);
   const newThreadContext = useHandleNewThread();
@@ -1170,7 +1177,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     canClearMissingScope: allProjectSnapshotsReady && allProjectConfigsReady,
   });
   const isSearchingThreads = threadSearchQuery.trim().length > 0;
-  const threads = useQuietThreadShells(isSearchingThreads);
+  const loadedThreads = useQuietThreadShells(isSearchingThreads);
+  // Search reaches every thread; the activity window only trims the resting list.
+  const appliedActivityWindowHours = isSearchingThreads ? null : activityWindowHours;
+  const nowMinute = useNowMinute();
+  // The minute tick is UTC without an offset.
+  const nowMs = Date.parse(`${nowMinute}:00Z`);
+  const threads =
+    appliedActivityWindowHours === null
+      ? loadedThreads
+      : loadedThreads.filter((thread) =>
+          isThreadInActivityWindow(thread, { nowMs, withinHours: appliedActivityWindowHours }),
+        );
   const promotingDraftThreadKeys = usePromotingDraftThreadKeys();
   const listedThreads =
     promotingDraftThreadKeys.length === 0
@@ -1298,52 +1316,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const target = entry?.targetProject ?? group;
     void handleNewThread(scopeProjectRef(target.environmentId, target.id));
   });
-  const handleProjectFolderContextMenu = useStableCallback(
-    (
-      group: SidebarProjectSnapshot,
-      position: { x: number; y: number },
-      source: ContextMenuSource,
-    ) => {
-      const api = readLocalApi();
-      if (!api) return;
-      void (async () => {
-        const clicked = await settlePromise(() =>
-          api.contextMenu.show(
-            [
-              { id: "new-thread", label: gt`New thread` },
-              { id: "copy-path", label: gt`Copy path` },
-              ...(canPinProject(group)
-                ? [
-                    group.pinned
-                      ? { id: "unpin", label: gt`Unpin project`, icon: "pin-off" }
-                      : { id: "pin", label: gt`Pin project`, icon: "pin" },
-                  ]
-                : []),
-              { id: "project-settings", label: gt`Project settings`, icon: "settings" },
-            ],
-            position,
-            source,
-          ),
-        );
-        if (clicked._tag === "Failure") return;
-        switch (clicked.value) {
-          case "new-thread":
-            startThreadInProjectFolder(group);
-            return;
-          case "copy-path":
-            copyPathToClipboard(group.workspaceRoot, { path: group.workspaceRoot });
-            return;
-          case "pin":
-          case "unpin":
-            setProjectGroupPinned(group, clicked.value === "pin");
-            return;
-          case "project-settings":
-            openProjectSettings(group);
-            return;
-        }
-      })();
-    },
-  );
 
   const {
     pinnedThreads,
@@ -2788,6 +2760,125 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       );
     }
   };
+  const handleProjectFolderContextMenu = useStableCallback(
+    (
+      group: SidebarProjectSnapshot,
+      position: { x: number; y: number },
+      source: ContextMenuSource,
+    ) => {
+      const api = readLocalApi();
+      if (!api) return;
+      // Acts on the threads there now; threads started later still show.
+      const memberKeys = new Set(
+        group.memberProjectRefs.map((ref) => `${ref.environmentId}:${ref.projectId}`),
+      );
+      const now = new Date().toISOString();
+      const folderThreads = threads.filter(
+        (thread) =>
+          thread.archivedAt === null &&
+          memberKeys.has(`${thread.environmentId}:${thread.projectId}`),
+      );
+      const snoozedThreads = folderThreads.filter((thread) => effectiveSnoozed(thread, { now }));
+      const openThreads = folderThreads.filter(
+        (thread) => thread.settledOverride !== "settled" && !effectiveSnoozed(thread, { now }),
+      );
+      const canAct = canOperateThreads(folderThreads, true);
+      const firstOpen = openThreads[0];
+      const snoozePresets =
+        firstOpen === undefined
+          ? []
+          : resolveSnoozePresets(new Date(), timestampFormat, firstOpen.environmentId);
+      const hideKeys = scopeGroups
+        .map((candidate) => candidate.projectKey)
+        .filter((key) => key !== group.projectKey);
+      void (async () => {
+        const clicked = await settlePromise(() =>
+          api.contextMenu.show(
+            [
+              { id: "new-thread", label: gt`New thread` },
+              ...(firstOpen !== undefined && snoozePresets.length > 0
+                ? [
+                    {
+                      id: "snooze",
+                      label: gt({
+                        context: "project folder menu: snooze its threads",
+                      })`Snooze threads`,
+                      disabled: !canAct,
+                      children: snoozePresets.map((preset) => ({
+                        id: `snooze:${preset.id}`,
+                        label: preset.label,
+                        detail: preset.whenLabel,
+                      })),
+                    },
+                  ]
+                : []),
+              ...(snoozedThreads.length > 0
+                ? [{ id: "wake", label: gt`Wake snoozed threads`, disabled: !canAct }]
+                : []),
+              ...(openThreads.length > 0
+                ? [{ id: "settle", label: gt`Settle threads`, disabled: !canAct }]
+                : []),
+              ...(hideKeys.length > 0 && scopedProjectGroups.length !== 1
+                ? [{ id: "hide-project", label: gt`Hide project` }]
+                : []),
+              { id: "copy-path", label: gt`Copy path`, separatorBefore: true },
+              ...(canPinProject(group)
+                ? [
+                    group.pinned
+                      ? { id: "unpin", label: gt`Unpin project`, icon: "pin-off" }
+                      : { id: "pin", label: gt`Pin project`, icon: "pin" },
+                  ]
+                : []),
+              { id: "project-settings", label: gt`Project settings`, icon: "settings" },
+            ],
+            position,
+            source,
+          ),
+        );
+        if (clicked._tag === "Failure") return;
+        if (clicked.value?.startsWith("snooze:") && firstOpen !== undefined) {
+          const preset = pickSnoozePreset(
+            snoozePresets,
+            clicked.value.slice("snooze:".length),
+            timestampFormat,
+            firstOpen.environmentId,
+          );
+          if (preset) await snoozeThreads(openThreads, preset);
+          return;
+        }
+        switch (clicked.value) {
+          case "new-thread":
+            startThreadInProjectFolder(group);
+            return;
+          case "wake":
+            if (!checkThreadOperations(snoozedThreads, true)) return;
+            for (const thread of snoozedThreads)
+              attemptUnsnooze(scopeThreadRef(thread.environmentId, thread.id));
+            return;
+          case "settle":
+            settleThreads(openThreads.map(threadShellKey));
+            return;
+          case "hide-project":
+            setProjectScopeKeys(
+              scopedProjectGroups.length === 0
+                ? hideKeys
+                : projectScopeKeys.filter((key) => key !== group.projectKey),
+            );
+            return;
+          case "copy-path":
+            copyPathToClipboard(group.workspaceRoot, { path: group.workspaceRoot });
+            return;
+          case "pin":
+          case "unpin":
+            setProjectGroupPinned(group, clicked.value === "pin");
+            return;
+          case "project-settings":
+            openProjectSettings(group);
+            return;
+        }
+      })();
+    },
+  );
 
   const handleMultiSelectContextMenu = useStableCallback(
     async (position: { x: number; y: number }, source: ContextMenuSource) => {
@@ -3512,19 +3603,22 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             <SidebarThreadHeader
               hasProjects={projectGroups.length > 0}
               projectScope={
-                <SidebarProjectScopeMenu
-                  scopeGroups={scopeGroups}
-                  scopedProjectGroups={scopedProjectGroups}
-                  projectScopeKeys={projectScopeKeys}
-                  showProjectEnvironments={showProjectEnvironments}
-                  primaryEnvironmentId={primaryEnvironmentId}
-                  environmentMachineById={environmentMachineById}
-                  keybindings={keybindings}
-                  onSetProjectScopeKeys={setProjectScopeKeys}
-                  onToggleProjectScopeKey={toggleProjectScopeKey}
-                  onOpenProjectSettings={openProjectSettings}
-                  onOpenAddProject={openAddProjectCommandPalette}
-                />
+                <>
+                  <SidebarViewMenu />
+                  <SidebarProjectScopeMenu
+                    scopeGroups={scopeGroups}
+                    scopedProjectGroups={scopedProjectGroups}
+                    projectScopeKeys={projectScopeKeys}
+                    showProjectEnvironments={showProjectEnvironments}
+                    primaryEnvironmentId={primaryEnvironmentId}
+                    environmentMachineById={environmentMachineById}
+                    keybindings={keybindings}
+                    onSetProjectScopeKeys={setProjectScopeKeys}
+                    onToggleProjectScopeKey={toggleProjectScopeKey}
+                    onOpenProjectSettings={openProjectSettings}
+                    onOpenAddProject={openAddProjectCommandPalette}
+                  />
+                </>
               }
               onNewThread={handleNewThreadClick}
               newThreadDisabled={projects.length === 0}

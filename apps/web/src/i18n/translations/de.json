@@ -23491,5 +23491,20 @@
   "020d18c320e5dd3f": "Nach unten",
   "f706aecb14cff5d5": ["Eingabe: ", ["tokens"], ", ", ["cached"], " im Cache"],
   "4dfea773d58f15a8": ["Eingabe: ", ["tokens"]],
-  "a9de1f058a7e1f55": ["Ausgabe: ", ["tokens"]]
+  "a9de1f058a7e1f55": ["Ausgabe: ", ["tokens"]],
+  "4f09ba9d1a81dbcf": "Threads zurückstellen",
+  "b682fca3d108f9f3": "Zurückgestellte Threads wecken",
+  "dfb368bf2925dac5": "Threads erledigen",
+  "e05174446600074d": "Projekt ausblenden",
+  "d32c691e83ca3701": [
+    ["count", "plural", { "=1": "Letzte Stunde", "other": ["Letzte ", ["count"], " Stunden"] }]
+  ],
+  "078bd75007c43748": [
+    ["count", "plural", { "=1": "Letzter Tag", "other": ["Letzte ", ["count"], " Tage"] }]
+  ],
+  "5a6f466b4ae36c04": "Letzte Woche",
+  "01bf8abbf9409627": "Ansichtsoptionen",
+  "ccbbc3e6068263d0": "Nach Projekt gruppieren",
+  "265043bcaa80f5b3": "Aktivität",
+  "700f43c9c88215ac": "Beliebiger Zeitraum"
 }

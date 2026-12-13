@@ -23121,5 +23121,34 @@
   "020d18c320e5dd3f": "Move down",
   "f706aecb14cff5d5": ["Input: ", ["tokens"], ", ", ["cached"], " cached"],
   "4dfea773d58f15a8": ["Input: ", ["tokens"]],
-  "a9de1f058a7e1f55": ["Output: ", ["tokens"]]
+  "a9de1f058a7e1f55": ["Output: ", ["tokens"]],
+  "4f09ba9d1a81dbcf": "Snooze threads",
+  "b682fca3d108f9f3": "Wake snoozed threads",
+  "dfb368bf2925dac5": "Settle threads",
+  "e05174446600074d": "Hide project",
+  "d32c691e83ca3701": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Last hour",
+        "other": ["Last ", ["count"], " hours"]
+      }
+    ]
+  ],
+  "078bd75007c43748": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Last day",
+        "other": ["Last ", ["count"], " days"]
+      }
+    ]
+  ],
+  "5a6f466b4ae36c04": "Last week",
+  "01bf8abbf9409627": "View options",
+  "ccbbc3e6068263d0": "Group by project",
+  "265043bcaa80f5b3": "Activity",
+  "700f43c9c88215ac": "Any time"
 }
