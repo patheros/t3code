@@ -14222,5 +14222,11 @@
   "7b2dd546b6044777": "Fermer le filtre de projets",
   "aedff4fbb9fd0a34": "Effacer la recherche de projets",
   "1cbfaef1298f4455": ["Afficher uniquement ", ["project"]],
-  "a71993f3744afddb": "Uniquement"
+  "a71993f3744afddb": "Uniquement",
+  "e05174446600074d": "Masquer le projet",
+  "59cb6a1c8df0abff": ["Actions pour ", ["project"]],
+  "4f09ba9d1a81dbcf": "Reporter les fils",
+  "b682fca3d108f9f3": "Réveiller les fils reportés",
+  "dfb368bf2925dac5": "Clore les fils",
+  "9446546cea3470c0": "Sélectionner les fils"
 }

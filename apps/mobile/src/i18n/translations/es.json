@@ -14181,5 +14181,11 @@
   "7b2dd546b6044777": "Cerrar filtro de proyectos",
   "aedff4fbb9fd0a34": "Borrar búsqueda de proyectos",
   "1cbfaef1298f4455": ["Mostrar solo ", ["project"]],
-  "a71993f3744afddb": "Solo"
+  "a71993f3744afddb": "Solo",
+  "e05174446600074d": "Ocultar proyecto",
+  "59cb6a1c8df0abff": ["Acciones para ", ["project"]],
+  "4f09ba9d1a81dbcf": "Posponer hilos",
+  "b682fca3d108f9f3": "Reactivar hilos pospuestos",
+  "dfb368bf2925dac5": "Resolver hilos",
+  "9446546cea3470c0": "Seleccionar hilos"
 }

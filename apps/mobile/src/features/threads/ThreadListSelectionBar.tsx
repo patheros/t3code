@@ -18,7 +18,7 @@ import {
 import type { EnvironmentId } from "@t3tools/contracts";
 import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
 import * as Haptics from "expo-haptics";
-import { part, plural, useGT, useMessages } from "gt-react-native";
+import { msg, part, plural, useGT, useMessages } from "gt-react-native";
 import { useEffect, useState, type ReactNode } from "react";
 import { Platform, Pressable, View } from "react-native";
 
@@ -41,6 +41,8 @@ import {
   useHardwareKeyboardCommand,
   type HardwareKeyboardCommand,
 } from "../keyboard/hardwareKeyboardCommands";
+import type { HomeProjectScope } from "@t3tools/client-runtime/state/home-project-scopes";
+import { scopedProjectKey } from "../../lib/scopedEntities";
 import { CustomSnoozeSheet } from "./CustomSnoozeSheet";
 import {
   resolveThreadListV2SnoozeMenuSelection,
@@ -101,6 +103,8 @@ export function useThreadListSelection(input: {
   readonly toggleSelection: (thread: EnvironmentThreadShell) => void;
   readonly cancelSelection: () => void;
   readonly selectionBar: ReactNode;
+  /** A project folder heading's menu, acting on the given threads at once. */
+  readonly folderMenu: (threads: ReadonlyArray<EnvironmentThreadShell>) => FolderMenu;
 } {
   const m = useMessages();
 
@@ -128,6 +132,24 @@ export function useThreadListSelection(input: {
     onSelectionChange((current) => pruneThreadSelection(current, visibleKeySet));
   }, [active, effectiveSelection, onSelectionChange, selection, visibleKeySet]);
 
+  const planFor = (threads: ReadonlyArray<EnvironmentThreadShell>) =>
+    resolveBulkThreadActions({
+      threads,
+      now: input.now,
+      settlementEnvironmentIds: input.listEnvironments.settlementEnvironmentIds,
+      snoozeEnvironmentIds: input.listEnvironments.snoozeEnvironmentIds,
+      pinningEnvironmentIds: input.listEnvironments.pinningEnvironmentIds,
+      titleRegenerationEnvironmentIds: input.listEnvironments.titleRegenerationEnvironmentIds,
+      canOperateEnvironment: (environmentId) =>
+        (input.rowPermissionsByEnvironmentId.get(environmentId) ?? DEFAULT_THREAD_ROW_PERMISSIONS)
+          .canOperateThread,
+      isTriageAllowed: (environmentId) => {
+        const permissions =
+          input.rowPermissionsByEnvironmentId.get(environmentId) ?? DEFAULT_THREAD_ROW_PERMISSIONS;
+        return permissions.canOperateThread || permissions.triageOnly;
+      },
+      queuedThreadKeys: input.queuedThreadKeys,
+    });
   const plan = resolveBulkThreadActions({
     threads: selectedThreads,
     now: input.now,
@@ -194,19 +216,23 @@ export function useThreadListSelection(input: {
     handleDismissSelectionCommand,
   );
 
-  const snoozeEnvironmentId = plan.snooze[0]?.environmentId;
-  const snoozePresetSettings =
-    snoozeEnvironmentId === undefined
-      ? undefined
-      : input.listEnvironments.snoozePresetsByEnvironmentId.get(snoozeEnvironmentId);
-  const snoozePresets =
-    snoozeEnvironmentId === undefined
-      ? EMPTY_PRESETS
-      : (input.resolvedSnoozePresets.get(snoozeEnvironmentId) ??
-        resolveThreadListV2SnoozePresets(
-          { secondary: "snooze", now: input.now, presets: snoozePresetSettings },
-          m,
-        ));
+  const snoozeOptionsFor = (forPlan: BulkThreadActionsPlan) => {
+    const environmentId = forPlan.snooze[0]?.environmentId;
+    const settings =
+      environmentId === undefined
+        ? undefined
+        : input.listEnvironments.snoozePresetsByEnvironmentId.get(environmentId);
+    const presets =
+      environmentId === undefined
+        ? EMPTY_PRESETS
+        : (input.resolvedSnoozePresets.get(environmentId) ??
+          resolveThreadListV2SnoozePresets(
+            { secondary: "snooze", now: input.now, presets: settings },
+            m,
+          ));
+    return { settings, presets };
+  };
+  const { settings: snoozePresetSettings, presets: snoozePresets } = snoozeOptionsFor(plan);
 
   const handleSettle = () => {
     if (deleting || plan.settle.length === 0) return;
@@ -283,6 +309,78 @@ export function useThreadListSelection(input: {
     />
   ) : null;
 
+  const folderMenu = (threads: ReadonlyArray<EnvironmentThreadShell>): FolderMenu => {
+    const folderPlan = planFor(threads);
+    const snooze = snoozeOptionsFor(folderPlan);
+    const visibleFolderKeys = threads
+      .map(threadSelectionKey)
+      .filter((key) => visibleKeySet.has(key));
+    const actions: MenuAction[] = [
+      ...(folderPlan.snooze.length > 0 && snooze.presets.length > 0
+        ? [
+            {
+              id: "snooze",
+              title: m(msg({ context: "project folder menu: snooze its threads" })`Snooze threads`),
+              image: "moon.zzz",
+              subactions: snooze.presets.map((preset) => ({
+                id: `snooze:${preset.id}`,
+                title: preset.label,
+                subtitle: preset.whenLabel,
+              })),
+            } satisfies MenuAction,
+          ]
+        : []),
+      ...(folderPlan.unsnooze.length > 0
+        ? [{ id: "wake", title: m(msg("Wake snoozed threads")), image: "sun.max" }]
+        : []),
+      ...(folderPlan.settle.length > 0
+        ? [{ id: "settle", title: m(msg("Settle threads")), image: "checkmark.circle" }]
+        : []),
+      ...(visibleFolderKeys.length > 0
+        ? [
+            {
+              id: "select",
+              title: m(msg({ context: "project folder menu" })`Select threads`),
+              image: "checkmark.circle",
+            },
+          ]
+        : []),
+    ];
+    const onAction = (event: string) => {
+      if (deleting) return;
+      if (event === "wake") void input.actions.unsnoozeThreads(folderPlan.unsnooze);
+      else if (event === "settle") void input.actions.settleThreads(folderPlan.settle);
+      else if (event === "select") {
+        input.onBeforeEnterSelection?.();
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        input.onSelectionChange(
+          visibleFolderKeys
+            .slice(1)
+            .reduce(
+              (state, key) => toggleThreadSelection(state, key),
+              enterThreadSelection(visibleFolderKeys[0]),
+            ),
+        );
+      } else if (event.startsWith("snooze:")) {
+        const selection = resolveThreadListV2SnoozeMenuSelection({
+          event,
+          displayedPresets: snooze.presets,
+          now: new Date(),
+          presets: snooze.settings,
+        });
+        if (selection._tag === "selected") {
+          void input.actions.snoozeThreads(folderPlan.snooze, selection.preset.snoozedUntil);
+        } else if (selection._tag === "expired") {
+          Dialog.alert(
+            m(msg("Could not snooze thread")),
+            m(msg("That snooze time has passed. Choose another time.")),
+          );
+        }
+      }
+    };
+    return { actions, onAction };
+  };
+
   return {
     selectionMode,
     selectedThreadKeys,
@@ -290,6 +388,39 @@ export function useThreadListSelection(input: {
     toggleSelection,
     cancelSelection,
     selectionBar,
+    folderMenu,
+  };
+}
+
+export interface FolderMenu {
+  readonly actions: ReadonlyArray<MenuAction>;
+  readonly onAction: (event: string) => void;
+}
+
+/** A project folder's menu over its unarchived threads, plus Hide project when offered. */
+export function projectFolderMenu(input: {
+  readonly scope: HomeProjectScope;
+  readonly threads: ReadonlyArray<EnvironmentThreadShell>;
+  readonly folderMenu: (threads: ReadonlyArray<EnvironmentThreadShell>) => FolderMenu;
+  readonly hideLabel: string;
+  readonly onHideProject?: ((projectKey: string) => void) | undefined;
+}): FolderMenu {
+  const keys = new Set(
+    input.scope.projectRefs.map((ref) => scopedProjectKey(ref.environmentId, ref.projectId)),
+  );
+  const base = input.folderMenu(
+    input.threads.filter(
+      (thread) =>
+        thread.archivedAt === null &&
+        keys.has(scopedProjectKey(thread.environmentId, thread.projectId)),
+    ),
+  );
+  const onHideProject = input.onHideProject;
+  if (!onHideProject) return base;
+  return {
+    actions: [...base.actions, { id: "hide-project", title: input.hideLabel, image: "eye.slash" }],
+    onAction: (event) =>
+      event === "hide-project" ? onHideProject(input.scope.key) : base.onAction(event),
   };
 }
 

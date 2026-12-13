@@ -14215,5 +14215,11 @@
   "7b2dd546b6044777": "Projektfilter schließen",
   "aedff4fbb9fd0a34": "Projektsuche leeren",
   "1cbfaef1298f4455": ["Nur ", ["project"], " anzeigen"],
-  "a71993f3744afddb": "Nur"
+  "a71993f3744afddb": "Nur",
+  "e05174446600074d": "Projekt ausblenden",
+  "59cb6a1c8df0abff": ["Aktionen für ", ["project"]],
+  "4f09ba9d1a81dbcf": "Threads zurückstellen",
+  "b682fca3d108f9f3": "Zurückgestellte Threads aufwecken",
+  "dfb368bf2925dac5": "Threads erledigen",
+  "9446546cea3470c0": "Threads auswählen"
 }

@@ -14161,5 +14161,11 @@
   "7b2dd546b6044777": "Fechar filtro de projetos",
   "aedff4fbb9fd0a34": "Limpar busca de projetos",
   "1cbfaef1298f4455": ["Mostrar só ", ["project"]],
-  "a71993f3744afddb": "Só"
+  "a71993f3744afddb": "Só",
+  "e05174446600074d": "Ocultar projeto",
+  "59cb6a1c8df0abff": ["Ações para ", ["project"]],
+  "4f09ba9d1a81dbcf": "Adiar threads",
+  "b682fca3d108f9f3": "Despertar threads adiadas",
+  "dfb368bf2925dac5": "Concluir threads",
+  "9446546cea3470c0": "Selecionar threads"
 }

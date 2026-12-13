@@ -53,6 +53,7 @@ import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSw
 import type { ThreadListProvider } from "../../state/thread-list-environments";
 import { SymbolView, type AppSymbolName } from "../../components/ui/AppSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
+import type { FolderMenu } from "./ThreadListSelectionBar";
 import { Menu } from "../../components/ui/Menu";
 import { EnvironmentMachineSymbol } from "../../components/EnvironmentMachineSymbol";
 import { ProjectFavicon } from "../../components/ProjectFavicon";
@@ -538,9 +539,10 @@ const ThreadListV2ProjectFolderHeader = memo(function ThreadListV2ProjectFolderH
   readonly onToggle: (folderKey: string) => void;
   readonly targetProject?: EnvironmentProject | undefined;
   readonly onNewThreadInProject?: ((project: EnvironmentProject) => void) | undefined;
+  readonly menu?: FolderMenu | undefined;
 }) {
   const gt = useGT();
-  const { scope, targetProject, onNewThreadInProject } = props;
+  const { scope, targetProject, onNewThreadInProject, menu } = props;
   const project = scope.representative;
   const sidebarPane = props.pane === "sidebar";
   const mutedText = sidebarPane ? "text-drawer-foreground-muted" : "text-foreground-muted";
@@ -603,6 +605,27 @@ const ThreadListV2ProjectFolderHeader = memo(function ThreadListV2ProjectFolderH
         >
           <SymbolView name="plus" size={14} tintColorClassName={mutedTint} type="monochrome" />
         </Pressable>
+      ) : null}
+      {menu && menu.actions.length > 0 ? (
+        <Menu
+          title={scope.title}
+          actions={[...menu.actions]}
+          onPressAction={({ nativeEvent }) => menu.onAction(nativeEvent.event)}
+        >
+          <Pressable
+            accessibilityLabel={gt`Actions for ${{ project: scope.title }}`}
+            accessibilityRole="button"
+            className="h-10 w-8 items-center justify-center"
+            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+          >
+            <SymbolView
+              name="ellipsis"
+              size={14}
+              tintColorClassName={mutedTint}
+              type="monochrome"
+            />
+          </Pressable>
+        </Menu>
       ) : null}
       <Pressable
         accessibilityElementsHidden
@@ -677,6 +700,8 @@ export function renderThreadListV2ProjectFolderRow(input: {
   readonly onToggle: (folderKey: string) => void;
   readonly onToggleShowAll: (folderKey: string) => void;
   readonly pane: "screen" | "sidebar";
+  /** The heading menu for a folder, if the list offers one. */
+  readonly folderMenu?: (scope: HomeProjectScope) => FolderMenu;
 }) {
   if (input.item.type === "v2-project-folder-more") {
     return (
@@ -701,6 +726,7 @@ export function renderThreadListV2ProjectFolderRow(input: {
       onToggle={input.onToggle}
       targetProject={targetProject}
       onNewThreadInProject={input.onNewThreadInProject}
+      menu={input.folderMenu?.(scope)}
       pane={input.pane}
     />
   );

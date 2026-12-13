@@ -129,6 +129,7 @@ import { deriveHomeEmptyState } from "./home-empty-state";
 import type { OpenThread } from "./HostPressurePill";
 import { ThreadUndoNotice } from "./ThreadUndoNotice";
 import {
+  projectFolderMenu,
   useThreadListSelection,
   type BulkThreadListHandlers,
 } from "../threads/ThreadListSelectionBar";
@@ -161,6 +162,8 @@ interface HomeScreenProps {
   readonly onEnvironmentChange: (environmentId: EnvironmentId | null) => void;
   readonly onOpenProjectPicker: () => void;
   readonly onResetProjects: () => void;
+  /** Drops one project from the project filter. */
+  readonly onHideProject?: (projectKey: string) => void;
   readonly onAddConnection: () => void;
   readonly onOpenSettings: () => void;
   readonly onStartNewTask: () => void;
@@ -584,6 +587,7 @@ export function HomeScreen(props: HomeScreenProps) {
     toggleSelection,
     cancelSelection,
     selectionBar,
+    folderMenu,
   } = useThreadListSelection({
     selection: props.selection,
     onSelectionChange: props.onSelectionChange,
@@ -715,6 +719,14 @@ export function HomeScreen(props: HomeScreenProps) {
         onToggle: toggleProjectFolder,
         onToggleShowAll: toggleProjectFolderShowAll,
         pane: sidebarSurface ? "sidebar" : "screen",
+        folderMenu: (scope) =>
+          projectFolderMenu({
+            scope,
+            threads: props.threads,
+            folderMenu,
+            hideLabel: gt`Hide project`,
+            onHideProject: props.onHideProject,
+          }),
       });
     }
     if (item.type === "v2-working-shelf") {

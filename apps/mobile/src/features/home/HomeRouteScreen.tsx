@@ -1,3 +1,4 @@
+import { toggleProjectFilterKey } from "./home-list-project-filter";
 import { useNowMinuteMs } from "../../lib/clock";
 import { useAtomValue } from "@effect/atom-react";
 import { uuidv4 } from "../../lib/uuid";
@@ -281,6 +282,15 @@ export function HomeRouteScreen() {
         onEnvironmentChange={setSelectedEnvironmentId}
         onOpenProjectPicker={openProjectPicker}
         onResetProjects={() => setSelectedProjectKeys(null)}
+        onHideProject={(projectKey) =>
+          setSelectedProjectKeys(
+            toggleProjectFilterKey(
+              selectedProjectKeys,
+              projectKey,
+              projectFilterOptions.map((option) => option.key),
+            ),
+          )
+        }
         projectFilterOptions={projectFilterOptions}
         onOpenSettings={() => selectTab("settings")}
         onOpenThread={selectThreadRoute}

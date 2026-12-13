@@ -13975,5 +13975,11 @@
   "7b2dd546b6044777": "Close project filter",
   "aedff4fbb9fd0a34": "Clear project search",
   "1cbfaef1298f4455": ["Show only ", ["project"]],
-  "a71993f3744afddb": "Only"
+  "a71993f3744afddb": "Only",
+  "e05174446600074d": "Hide project",
+  "59cb6a1c8df0abff": ["Actions for ", ["project"]],
+  "4f09ba9d1a81dbcf": "Snooze threads",
+  "b682fca3d108f9f3": "Wake snoozed threads",
+  "dfb368bf2925dac5": "Settle threads",
+  "9446546cea3470c0": "Select threads"
 }

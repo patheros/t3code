@@ -1,3 +1,4 @@
+import { toggleProjectFilterKey } from "../home/home-list-project-filter";
 import { useNowMinuteMs } from "../../lib/clock";
 import { useNavigation } from "@react-navigation/native";
 import { useGT, useMessages } from "gt-react-native";
@@ -119,7 +120,7 @@ import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspace
 import { NativeScrollView } from "../../native/NativeScrollViewMarker";
 import { useThreadSearchHistory } from "../home/useThreadSearchHistory";
 import { NativeWorkspaceTabActivityContext } from "../../native/v5-workspace-context";
-import { useThreadListSelection } from "./ThreadListSelectionBar";
+import { projectFolderMenu, useThreadListSelection } from "./ThreadListSelectionBar";
 
 type SidebarListItem =
   | ThreadListV2ListItem
@@ -223,7 +224,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   const availableEnvironmentIds = new Set(
     environments.map((environment) => environment.environmentId),
   );
-  const { options, setSelectedEnvironmentId, setActivityWithinHours } =
+  const { options, setSelectedEnvironmentId, setSelectedProjectKeys, setActivityWithinHours } =
     useHomeListOptions(availableEnvironmentIds);
   // Search reaches every thread; the activity window only trims the resting list.
   const activityWithinHours = searching ? null : options.activityWithinHours;
@@ -292,6 +293,14 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   );
   const selectedProjectScopes = resolveHomeProjectFilterScopes(projectScopes, projects, options);
   const selectedProjectScope = combineHomeProjectScopes(selectedProjectScopes);
+  const hideProject = (projectKey: string) =>
+    setSelectedProjectKeys(
+      toggleProjectFilterKey(
+        selectedProjectScopes?.map((scope) => scope.key) ?? null,
+        projectKey,
+        projectFilterOptions.map((option) => option.key),
+      ),
+    );
   // This map reaches LegendList's extraData, which re-renders every row whenever it changes
   // identity; the hook keeps it stable.
   const {
@@ -417,20 +426,26 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   const visibleThreads = threadListV2Items.flatMap((item) =>
     item.type === "v2-thread" ? [item.item.thread] : [],
   );
-  const { selectionMode, selectedThreadKeys, startSelection, toggleSelection, selectionBar } =
-    useThreadListSelection({
-      selection: effectiveSelection,
-      onSelectionChange: setSelection,
-      visibleThreads,
-      active: listActive,
-      now,
-      listEnvironments,
-      rowPermissionsByEnvironmentId,
-      resolvedSnoozePresets,
-      queuedThreadKeys,
-      actions: threadListActions,
-      onBeforeEnterSelection: () => openSwipeableRef.current?.close(),
-    });
+  const {
+    selectionMode,
+    selectedThreadKeys,
+    startSelection,
+    toggleSelection,
+    selectionBar,
+    folderMenu,
+  } = useThreadListSelection({
+    selection: effectiveSelection,
+    onSelectionChange: setSelection,
+    visibleThreads,
+    active: listActive,
+    now,
+    listEnvironments,
+    rowPermissionsByEnvironmentId,
+    resolvedSnoozePresets,
+    queuedThreadKeys,
+    actions: threadListActions,
+    onBeforeEnterSelection: () => openSwipeableRef.current?.close(),
+  });
   const baseListItems: readonly Exclude<SidebarListItem, ThreadListV2ShelfSpacerItem>[] =
     settledShelfExpanded && threadListV2Layout.hiddenSettledCount > 0
       ? [
@@ -703,6 +718,14 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
           onToggle: toggleProjectFolder,
           onToggleShowAll: toggleProjectFolderShowAll,
           pane: "sidebar",
+          folderMenu: (scope) =>
+            projectFolderMenu({
+              scope,
+              threads: launchingThreads,
+              folderMenu,
+              hideLabel: gt`Hide project`,
+              onHideProject: hideProject,
+            }),
         });
       case "v2-working-shelf":
         return (

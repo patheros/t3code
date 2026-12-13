@@ -14035,5 +14035,11 @@
   "7b2dd546b6044777": "Stäng projektfilter",
   "aedff4fbb9fd0a34": "Rensa projektsökning",
   "1cbfaef1298f4455": ["Visa bara ", ["project"]],
-  "a71993f3744afddb": "Bara"
+  "a71993f3744afddb": "Bara",
+  "e05174446600074d": "Dölj projekt",
+  "59cb6a1c8df0abff": ["Åtgärder för ", ["project"]],
+  "4f09ba9d1a81dbcf": "Snooza trådar",
+  "b682fca3d108f9f3": "Väck snoozade trådar",
+  "dfb368bf2925dac5": "Markera trådar som klara",
+  "9446546cea3470c0": "Markera trådar"
 }
