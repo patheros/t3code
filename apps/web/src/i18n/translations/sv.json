@@ -23277,5 +23277,10 @@
   "01bf8abbf9409627": "Visningsalternativ",
   "ccbbc3e6068263d0": "Gruppera efter projekt",
   "265043bcaa80f5b3": "Aktivitet",
-  "700f43c9c88215ac": "När som helst"
+  "700f43c9c88215ac": "När som helst",
+  "d9ff230323f9413d": "Skickas till agenten med varje meddelande du skickar från mobilappen, så att den vet att du sitter med telefonen.",
+  "c1356874979d901d": "Återställ telefoninstruktioner",
+  "0da4c558579ade3c": "Telefoninstruktioner",
+  "6feeefb81e2ef394": "Svara kort.",
+  "65e7a6ffa5808979": "mobil telefon app meddelande prompt egna instruktioner korta svar"
 }

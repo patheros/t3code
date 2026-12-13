@@ -23436,5 +23436,10 @@
   "01bf8abbf9409627": "Opciones de vista",
   "ccbbc3e6068263d0": "Agrupar por proyecto",
   "265043bcaa80f5b3": "Actividad",
-  "700f43c9c88215ac": "Cualquier momento"
+  "700f43c9c88215ac": "Cualquier momento",
+  "d9ff230323f9413d": "Se envía al agente con cada mensaje que mandas desde la app móvil, para que sepa que estás en el teléfono.",
+  "c1356874979d901d": "Restablecer las instrucciones para el teléfono",
+  "0da4c558579ade3c": "Instrucciones para el teléfono",
+  "6feeefb81e2ef394": "Responde de forma breve.",
+  "65e7a6ffa5808979": "móvil teléfono app mensaje prompt instrucciones personalizadas respuestas cortas"
 }

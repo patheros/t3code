@@ -23543,5 +23543,10 @@
   "01bf8abbf9409627": "Options d’affichage",
   "ccbbc3e6068263d0": "Grouper par projet",
   "265043bcaa80f5b3": "Activité",
-  "700f43c9c88215ac": "N’importe quand"
+  "700f43c9c88215ac": "N’importe quand",
+  "d9ff230323f9413d": "Envoyées à l’agent avec chaque message envoyé depuis l’app mobile, pour qu’il sache que vous êtes sur votre téléphone.",
+  "c1356874979d901d": "Réinitialiser les instructions pour le téléphone",
+  "0da4c558579ade3c": "Instructions pour le téléphone",
+  "6feeefb81e2ef394": "Réponds brièvement.",
+  "65e7a6ffa5808979": "mobile téléphone app message prompt instructions personnalisées réponses courtes"
 }

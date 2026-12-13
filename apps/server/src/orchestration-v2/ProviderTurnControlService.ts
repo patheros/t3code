@@ -1,3 +1,4 @@
+import * as ServerSettings from "../serverSettings.ts";
 import { projectComposerContextForProvider } from "@t3tools/shared/composerContextReferences";
 import { Quiescence } from "@t3tools/shared/Quiescence";
 import {
@@ -10,6 +11,7 @@ import {
   RunAttemptId,
   ThreadId,
   withMessageSenderNote,
+  withPhoneInstructionsNote,
 } from "@t3tools/contracts";
 import type * as DateTime from "effect/DateTime";
 import * as Context from "effect/Context";
@@ -117,6 +119,16 @@ export const layer: Layer.Layer<
     const projections = yield* ProjectionStore.ProjectionStoreV2;
     const sessions = yield* ProviderSessionManager.ProviderSessionManagerV2;
     const mcpAppModelContext = yield* McpAppModelContext.McpAppModelContext;
+    // Optional so hosts and tests without settings still steer; they add no phone note.
+    const serverSettings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
+    const phoneInstructions = Option.match(serverSettings, {
+      onNone: () => Effect.succeed(""),
+      onSome: (service) =>
+        service.getSettings.pipe(
+          Effect.map((settings) => settings.phoneInstructions),
+          Effect.orElseSucceed(() => ""),
+        ),
+    });
 
     const load = Effect.fn("ProviderTurnControlService.load")(function* (input: {
       readonly threadId: ThreadId;
@@ -434,6 +446,7 @@ export const layer: Layer.Layer<
             mcpAppModelContext,
             input.threadId,
           );
+          const phoneNote = yield* phoneInstructions;
           yield* loaded.session.value
             .steerTurn({
               threadId: input.threadId,
@@ -446,12 +459,16 @@ export const layer: Layer.Layer<
               ...(appContext.length === 0 ? {} : { appContext }),
               message: {
                 messageId: message.id,
-                text: withMessageSenderNote(
+                text: withPhoneInstructionsNote(
                   message,
-                  projectComposerContextForProvider({
-                    text: message.text,
-                    records: message.context?.records ?? [],
-                  }),
+                  withMessageSenderNote(
+                    message,
+                    projectComposerContextForProvider({
+                      text: message.text,
+                      records: message.context?.records ?? [],
+                    }),
+                  ),
+                  phoneNote,
                 ),
                 attachments: message.attachments,
                 createdBy: message.createdBy,

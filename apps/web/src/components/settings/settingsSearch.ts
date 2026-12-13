@@ -1075,6 +1075,13 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "phone-instructions",
+    title: msg("Phone instructions"),
+    to: "/settings/threads",
+    scope: "environment-defaults",
+    searchTerms: [msg("mobile phone app message prompt custom instructions short replies")],
+  },
+  {
     id: "thread-title-instructions",
     title: msg("Thread title instructions"),
     to: "/settings/threads",

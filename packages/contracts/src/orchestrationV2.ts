@@ -768,6 +768,31 @@ export function withMessageSenderNote(
   return text === "" ? note : `${note}\n\n${text}`;
 }
 
+/**
+ * The user's own instructions for messages they send from their phone, in a line the model reads
+ * before the text. Text that starts with a slash command or skill mention stays as sent.
+ */
+export function withPhoneInstructionsNote(
+  message: {
+    readonly createdBy: OrchestrationV2Actor;
+    readonly creationSource: OrchestrationV2CreationSource;
+  },
+  text: string,
+  phoneInstructions: string,
+): string {
+  const instructions = phoneInstructions.trim();
+  if (
+    instructions === "" ||
+    message.createdBy !== "user" ||
+    message.creationSource !== "mobile" ||
+    LEADING_COMMAND.test(text)
+  ) {
+    return text;
+  }
+  const note = `[T3 Code: the user sent this from their phone. Their instructions for phone messages: ${instructions}]`;
+  return text === "" ? note : `${note}\n\n${text}`;
+}
+
 export type OrchestrationV2GoalCommand =
   | { readonly type: "show" }
   | { readonly type: "clear" }

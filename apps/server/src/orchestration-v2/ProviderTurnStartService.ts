@@ -9,6 +9,7 @@ import {
   findProviderHandoffAtRewindBoundary,
   latestProviderTurnForAttempt,
   withMessageSenderNote,
+  withPhoneInstructionsNote,
   type CheckpointId,
   type MessageId,
   type OrchestrationV2DomainEvent,
@@ -1739,12 +1740,20 @@ export const layer: Layer.Layer<
       });
       let effectiveHandoffs = handoffs;
       let resumeFellBack = false;
-      const messageText = withMessageSenderNote(
+      const phoneInstructions = yield* serverSettings.getSettings.pipe(
+        Effect.map((settings) => settings.phoneInstructions),
+        Effect.orElseSucceed(() => ""),
+      );
+      const messageText = withPhoneInstructionsNote(
         providerMessage,
-        projectComposerContextForProvider({
-          text: providerMessage.text,
-          records: providerMessage.context?.records ?? [],
-        }),
+        withMessageSenderNote(
+          providerMessage,
+          projectComposerContextForProvider({
+            text: providerMessage.text,
+            records: providerMessage.context?.records ?? [],
+          }),
+        ),
+        phoneInstructions,
       );
       const slashCommand = isSlashCommandMessage(providerMessage);
       const goalDriver =

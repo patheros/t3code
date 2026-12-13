@@ -23150,5 +23150,10 @@
   "01bf8abbf9409627": "View options",
   "ccbbc3e6068263d0": "Group by project",
   "265043bcaa80f5b3": "Activity",
-  "700f43c9c88215ac": "Any time"
+  "700f43c9c88215ac": "Any time",
+  "d9ff230323f9413d": "Sent to the agent with each message you send from the mobile app, so it knows you're on your phone.",
+  "c1356874979d901d": "Reset phone instructions to default",
+  "0da4c558579ade3c": "Phone instructions",
+  "6feeefb81e2ef394": "Keep replies short.",
+  "65e7a6ffa5808979": "mobile phone app message prompt custom instructions short replies"
 }

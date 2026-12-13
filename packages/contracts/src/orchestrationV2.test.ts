@@ -27,6 +27,7 @@ import {
   OrchestrationV2TurnItem,
   OrchestrationV2TurnItemJson,
   withMessageSenderNote,
+  withPhoneInstructionsNote,
 } from "./orchestrationV2.ts";
 
 const now = DateTime.makeUnsafe("2026-04-20T00:00:00.000Z");
@@ -641,6 +642,23 @@ describe("withMessageSenderNote", () => {
     [{ createdBy: "user", creationSource: "web" }, "Hi", "Hi"],
   ] as const)("labels %j's message %j for the provider", (message, text, expected) => {
     expect(withMessageSenderNote(message, text)).toBe(expected);
+  });
+});
+
+describe("withPhoneInstructionsNote", () => {
+  const phone = { createdBy: "user", creationSource: "mobile" } as const;
+  it.each([
+    [
+      phone,
+      "Hi",
+      "Be brief.",
+      "[T3 Code: the user sent this from their phone. Their instructions for phone messages: Be brief.]\n\nHi",
+    ],
+    [phone, "Hi", "  ", "Hi"],
+    [phone, "/compact", "Be brief.", "/compact"],
+    [{ createdBy: "user", creationSource: "web" }, "Hi", "Be brief.", "Hi"],
+  ] as const)("notes %j's message %j", (message, text, instructions, expected) => {
+    expect(withPhoneInstructionsNote(message, text, instructions)).toBe(expected);
   });
 });
 
