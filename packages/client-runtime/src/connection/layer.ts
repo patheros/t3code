@@ -208,7 +208,6 @@ export function layerWithOptions(options: ConnectionLayerOptions) {
   const layerOnboarding = ConnectionOnboarding.layer.pipe(Layer.provide(layerRegistry));
   const layerConnectionServices = Layer.mergeAll(
     layerRegistry,
-    RelayEnvironmentDiscovery.layer,
     layerOnboarding,
     ConnectionResolver.layer,
   );
@@ -247,6 +246,8 @@ export function layerWithOptions(options: ConnectionLayerOptions) {
         options.directWebSocketHeaders === true ? { directWebSocketHeaders: true } : {},
       ),
     ),
+    // Authorization reads which signed-in account lists an environment.
+    Layer.provideMerge(RelayEnvironmentDiscovery.layer),
   );
 }
 

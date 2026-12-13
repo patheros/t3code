@@ -765,6 +765,7 @@ describe("EnvironmentRegistry", () => {
                         environmentId,
                         {
                           environment: { environmentId, label, endpoint, linkedAt: checkedAt },
+                          accountId: "user-1",
                           availability: "online",
                           status: Option.some(status),
                           error: Option.none(),
@@ -834,6 +835,7 @@ describe("EnvironmentRegistry", () => {
                 environmentId,
                 {
                   environment: { environmentId, label, endpoint, linkedAt: checkedAt },
+                  accountId: "user-1",
                   availability,
                   status: Option.some(status),
                   error: Option.none(),
@@ -934,6 +936,7 @@ describe("EnvironmentRegistry", () => {
                   },
                   linkedAt: "2026-09-15T00:00:00Z",
                 },
+                accountId: "user-1",
                 availability,
                 status: Option.none(),
                 error: Option.none(),

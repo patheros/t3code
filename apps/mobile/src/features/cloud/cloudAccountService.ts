@@ -25,11 +25,13 @@ import {
 } from "../agent-awareness/remoteRegistration";
 import { removeCloudEnvironments } from "./cloud-drafts";
 import { clearConnectOnboardingRequest, requestConnectOnboarding } from "./connectOnboarding";
+import { primaryAccountEmailAtom } from "./primaryAccountEmail";
 import { resolveRelayClerkTokenOptions } from "./publicConfig";
 
 type ClerkInstance = ReturnType<typeof getClerkInstance>;
 
 export function deactivateCloudRelayAccount(): void {
+  appAtomRegistry.set(primaryAccountEmailAtom, null);
   setAgentAwarenessRelayTokenProvider(null);
   setManagedRelaySession(appAtomRegistry, null);
 }
@@ -102,6 +104,10 @@ export const cloudAccountService = createCloudAccountService<ClerkInstance>({
   },
   activate: ({ source, accountId, isAccountTransition }) => {
     activateCloudRelayAccount(accountId, clerkTokenReader(source));
+    appAtomRegistry.set(
+      primaryAccountEmailAtom,
+      source.user?.primaryEmailAddress?.emailAddress ?? null,
+    );
     // Issued after cleanup so the sheet never lists the previous account's environments.
     if (isAccountTransition) requestConnectOnboarding(accountId);
   },

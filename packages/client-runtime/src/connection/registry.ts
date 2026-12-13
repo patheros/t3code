@@ -175,7 +175,10 @@ export class EnvironmentRegistry extends Context.Service<
       Option.Option<ConnectionCatalogEntry>,
       Persistence.ConnectionPersistenceError
     >;
-    readonly removeRelayEnvironments: () => Effect.Effect<
+    /** `keep` names environments another signed-in account still lists. */
+    readonly removeRelayEnvironments: (
+      keep?: ReadonlySet<EnvironmentId>,
+    ) => Effect.Effect<
       void,
       | Persistence.ConnectionPersistenceError
       | ConnectionAttemptError
@@ -1152,10 +1155,11 @@ export const make = Effect.gen(function* () {
   });
 
   const removeRelayEnvironments = Effect.fn("EnvironmentRegistry.removeRelayEnvironments")(
-    function* () {
+    function* (keep?: ReadonlySet<EnvironmentId>) {
       yield* Ref.update(relayGeneration, (current) => current + 1);
       const relayEnvironmentIds = [...(yield* SubscriptionRef.get(entries)).values()]
         .filter((entry) => {
+          if (keep?.has(entry.target.environmentId)) return false;
           const routes = connectionRoutes(entry);
           return routesAfterSignOut(routes).length !== routes.length;
         })
@@ -1178,8 +1182,11 @@ export const make = Effect.gen(function* () {
           discard: true,
         },
       );
-      // The next sign-in adds every account environment again, removed ones included.
-      if ((yield* storage.listRemoved).length > 0) yield* registrations.forgetRemoved;
+      // The next sign-in adds every account environment again, removed ones included. While
+      // another account stays signed in, its removed environments must stay removed.
+      if ((keep?.size ?? 0) === 0 && (yield* storage.listRemoved).length > 0) {
+        yield* registrations.forgetRemoved;
+      }
     },
     (cleanup) => relayAdoptionLock.withPermits(1)(cleanup),
   );

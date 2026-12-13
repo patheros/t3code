@@ -622,3 +622,79 @@ describe("RelayEnvironmentDiscovery", () => {
     }),
   );
 });
+
+describe("RelayEnvironmentDiscovery with several accounts", () => {
+  it.effect("lists each account's environments and checks them with that account's token", () =>
+    Effect.gen(function* () {
+      const [first, second] = environments;
+      const statusTokens = new Map<string, string>();
+      const account = (accountId: string) => ({
+        identity: { accountId },
+        clerkToken: Effect.succeed(`token-${accountId}`),
+      });
+      const client = ManagedRelay.ManagedRelayClient.of({
+        relayUrl: "https://relay.example.test",
+        listEnvironments: ({ clerkToken }) =>
+          Effect.succeed(clerkToken === "token-a" ? [first!] : [second!]),
+        getEnvironmentStatus: ({ clerkToken, environmentId }) =>
+          Effect.sync(() => {
+            statusTokens.set(environmentId, clerkToken);
+            const environment = environments.find((entry) => entry.environmentId === environmentId);
+            return status(environment!, "online");
+          }),
+        listDevices: () => Effect.die("unused"),
+        createEnvironmentLinkChallenge: () => Effect.die("unused"),
+        linkEnvironment: () => Effect.die("unused"),
+        unlinkEnvironment: () => Effect.die("unused"),
+        getT3ChatLink: () => Effect.die("unused"),
+        createT3ChatLinkRequest: () => Effect.die("unused"),
+        unlinkT3Chat: () => Effect.die("unused"),
+        listHostRequests: () => Effect.die("unused"),
+        approveHostRequest: () => Effect.die("unused"),
+        rejectHostRequest: () => Effect.die("unused"),
+        connectEnvironment: () => Effect.die("unused"),
+        registerDevice: () => Effect.die("unused"),
+        unregisterDevice: () => Effect.die("unused"),
+        registerLiveActivity: () => Effect.die("unused"),
+        getAgentActivitySnapshot: () => Effect.die("unused"),
+        resetTokenCache: Effect.void,
+      } satisfies ManagedRelay.ManagedRelayClient["Service"]);
+      const layer = RelayEnvironmentDiscovery.layer.pipe(
+        Layer.provide(
+          Layer.mergeAll(
+            Layer.succeed(ManagedRelay.ManagedRelayClient, client),
+            Layer.succeed(
+              ClientCapabilities.CloudSession,
+              ClientCapabilities.CloudSession.of({
+                identity: Effect.succeedSome({ accountId: "a" }),
+                clerkToken: Effect.succeed("token-a"),
+                accounts: Effect.succeed([account("a"), account("b")]),
+              }),
+            ),
+            Connectivity.layer({ status: Effect.succeed("online"), changes: Stream.never }),
+            ConnectionWakeups.layer({ changes: Stream.never }),
+          ),
+        ),
+      );
+
+      const state = yield* Effect.gen(function* () {
+        const discovery = yield* RelayEnvironmentDiscovery.RelayEnvironmentDiscovery;
+        yield* discovery.refresh;
+        return yield* SubscriptionRef.get(discovery.state);
+      }).pipe(Effect.provide(layer));
+
+      expect(
+        [...state.environments.values()].map((entry) => [
+          entry.environment.environmentId,
+          entry.accountId,
+          entry.availability,
+        ]),
+      ).toEqual([
+        [first!.environmentId, "a", "online"],
+        [second!.environmentId, "b", "online"],
+      ]);
+      expect(statusTokens.get(first!.environmentId)).toBe("token-a");
+      expect(statusTokens.get(second!.environmentId)).toBe("token-b");
+    }),
+  );
+});

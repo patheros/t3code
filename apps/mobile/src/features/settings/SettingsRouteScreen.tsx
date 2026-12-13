@@ -22,6 +22,8 @@ import { useNativeColumnLayoutMetrics } from "../../native/native-layout-metrics
 import { deriveProjectGroupLabel } from "@t3tools/client-runtime/state/project-grouping";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useAtomValue } from "@effect/atom-react";
+import { additionalAccountAtom } from "../cloud/additionalAccount";
 import { hasCloudPublicConfig } from "../cloud/publicConfig";
 import { useAdaptiveWorkspaceLayout } from "../layout/adaptive-workspace-context";
 import { useSavedRemoteConnections } from "../../state/use-remote-environment-registry";
@@ -116,11 +118,14 @@ function ConfiguredSettingsRouteScreen() {
   const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
   const { user } = useUser();
   const { savedConnectionsById } = useSavedRemoteConnections();
+  const additionalAccount = useAtomValue(additionalAccountAtom);
   const accountLabel = !isLoaded
     ? gt`Checking`
-    : !isSignedIn
-      ? gt`Sign in`
-      : (user?.primaryEmailAddress?.emailAddress ?? gt`Signed in`);
+    : isSignedIn && additionalAccount
+      ? gt`2 accounts`
+      : isSignedIn
+        ? (user?.primaryEmailAddress?.emailAddress ?? gt`Signed in`)
+        : (additionalAccount?.email ?? gt`Sign in`);
 
   return (
     <SettingsList
@@ -128,10 +133,13 @@ function ConfiguredSettingsRouteScreen() {
         {
           id: "account",
           icon: "person.crop.circle",
-          label: gt`T3 Account`,
+          label: gt`Accounts`,
           value: accountLabel,
           disabled: !isLoaded,
-          onPress: () => navigation.navigate("SettingsAuth"),
+          onPress: () =>
+            navigation.navigate(
+              isSignedIn || additionalAccount ? "SettingsAccounts" : "SettingsAuth",
+            ),
         },
         environmentsRow(gt`Environments`, Object.keys(savedConnectionsById).length),
         {

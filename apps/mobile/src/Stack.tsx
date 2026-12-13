@@ -119,6 +119,8 @@ import {
 import { SettingsEnvironmentsRouteScreen } from "./features/settings/SettingsEnvironmentsRouteScreen";
 import { SettingsFollowUpRouteScreen } from "./features/settings/SettingsFollowUpRouteScreen";
 import { SettingsLanguageRouteScreen } from "./features/settings/SettingsLanguageRouteScreen";
+import { SettingsAccountAddRouteScreen } from "./features/settings/SettingsAccountAddRouteScreen";
+import { SettingsAccountsRouteScreen } from "./features/settings/SettingsAccountsRouteScreen";
 import {
   SettingsEnvironmentMaintenanceRouteScreen,
   SettingsThreadsRouteScreen,
@@ -202,6 +204,8 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   SettingsProjectGrouping: msg("General"),
   SettingsOrganization: msg("General"),
   SettingsLanguage: msg("Language"),
+  SettingsAccounts: msg("Accounts"),
+  SettingsAccountAdd: msg("Add account"),
   SettingsProjectOverview: msg("Projects"),
   SettingsKeyboard: msg("Keyboard"),
   SettingsVoice: msg("Voice"),
@@ -361,6 +365,16 @@ const SETTINGS_SCREENS = {
   SettingsLanguage: createNativeStackScreen({
     screen: SettingsLanguageRouteScreen,
     linking: "settings/language",
+    options: settingsPage(),
+  }),
+  SettingsAccounts: createNativeStackScreen({
+    screen: SettingsAccountsRouteScreen,
+    linking: "settings/accounts",
+    options: settingsPage(),
+  }),
+  SettingsAccountAdd: createNativeStackScreen({
+    screen: SettingsAccountAddRouteScreen,
+    linking: "settings/accounts/add",
     options: settingsPage(),
   }),
   SettingsProjectOverview: createNativeStackScreen({

@@ -4,7 +4,12 @@ import {
   ConnectionTransientError,
   Wakeups,
 } from "@t3tools/client-runtime/connection";
-import { managedRelayAccountChanges, managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
+import {
+  managedRelayAccountChanges,
+  type ManagedRelaySession,
+  managedRelaySessionAtom,
+  managedRelaySessionsAtom,
+} from "@t3tools/client-runtime/relay";
 import * as Clock from "effect/Clock";
 import { msg } from "gt-react-native";
 import { m } from "../i18n/messages";
@@ -68,6 +73,31 @@ const layerWakeups = Wakeups.layer({
   ),
 });
 
+const sessionClerkToken = Effect.fnUntraced(function* (session: ManagedRelaySession | null) {
+  if (session === null) {
+    return yield* new ConnectionBlockedError({
+      reason: "authentication",
+      detail: m(msg`Sign in to ${{ product: "T3 Connect" }} to connect this environment.`),
+    });
+  }
+  const token = yield* session.readClerkToken().pipe(
+    Effect.mapError(
+      (error) =>
+        new ConnectionTransientError({
+          reason: "network",
+          detail: error.message,
+        }),
+    ),
+  );
+  if (token === null) {
+    return yield* new ConnectionBlockedError({
+      reason: "authentication",
+      detail: m(msg`The ${{ product: "T3 Connect" }} session is unavailable.`),
+    });
+  }
+  return token;
+});
+
 const layerCapabilities = Layer.effectContext(
   Effect.gen(function* () {
     const storage = yield* MobileStorage.MobileStorage;
@@ -77,31 +107,15 @@ const layerCapabilities = Layer.effectContext(
         identity: Effect.sync(() =>
           Option.fromNullishOr(appAtomRegistry.get(managedRelaySessionAtom)),
         ),
-        clerkToken: Effect.gen(function* () {
-          const session = appAtomRegistry.get(managedRelaySessionAtom);
-          if (session === null) {
-            return yield* new ConnectionBlockedError({
-              reason: "authentication",
-              detail: m(msg`Sign in to ${{ product: "T3 Connect" }} to connect this environment.`),
-            });
-          }
-          const token = yield* session.readClerkToken().pipe(
-            Effect.mapError(
-              (error) =>
-                new ConnectionTransientError({
-                  reason: "network",
-                  detail: error.message,
-                }),
-            ),
-          );
-          if (token === null) {
-            return yield* new ConnectionBlockedError({
-              reason: "authentication",
-              detail: m(msg`The ${{ product: "T3 Connect" }} session is unavailable.`),
-            });
-          }
-          return token;
-        }),
+        clerkToken: Effect.suspend(() =>
+          sessionClerkToken(appAtomRegistry.get(managedRelaySessionAtom)),
+        ),
+        accounts: Effect.sync(() =>
+          appAtomRegistry.get(managedRelaySessionsAtom).map((session) => ({
+            identity: session,
+            clerkToken: sessionClerkToken(session),
+          })),
+        ),
       }),
     ).pipe(
       Context.add(

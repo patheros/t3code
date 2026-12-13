@@ -13459,7 +13459,14 @@
   "3399ff8d8652ca56": "Trådarna stannar i sina nuvarande listor.",
   "4ae50f4e814f3569": "Håll en dators relaterade trådar samlade i trådlistan, med trådar från andra projekt och datorer. Dess agenter kan läsa och ändra grupper. Slå på det för varje dator. Tryck länge på en tråd för att lägga till den i en grupp, eller på en grupps rubrik för att byta namn på den eller dela upp den.",
   "47cd1f3aafc890ef": [
-    ["count", "plural", { "one": [["shown"], " tråd"], "other": [["shown"], " trådar"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["shown"], " tråd"],
+        "other": [["shown"], " trådar"]
+      }
+    ]
   ],
   "079c938b15263152": [
     [
@@ -14023,5 +14030,24 @@
   ],
   "c868b348e6b2f4b0": "Ta bort från kön",
   "a8edc9a3b31cf829": "Ta bort från kön?",
-  "eaf3beb8101eccd9": "Inget valt"
+  "eaf3beb8101eccd9": "Inget valt",
+  "99dc2bc33b72657d": "Konton",
+  "783bc75769839629": "Lägg till konto",
+  "62f4cc87aff78b03": "Det gick inte att nå inloggningstjänsten.",
+  "fea90ee47f932ac2": "Inloggningen misslyckades. Försök igen.",
+  "53e86678f96f40a9": "Det här kontot kan inte logga in med en kod via e-post.",
+  "13a0f3ad1e87b7d6": "Det här kontot kräver ett inloggningssteg som appen inte stöder.",
+  "fea14a806dc7216a": "Det här kontot är redan inloggat.",
+  "07a68af36898c19b": "Ange e-postadressen till T3-kontot du vill lägga till. Vi mejlar en inloggningskod till den.",
+  "5f906399845f916b": "E-post",
+  "1aeb08d0bf9bcace": "Skicka kod",
+  "d133c3c750136112": ["Ange koden som skickades till ", ["email"], "."],
+  "b5ebabf3c9fd38f5": "Använd en annan e-postadress",
+  "91ac61e4512197ed": ["Logga ut från ", ["email"], "?"],
+  "b88629ce74c782ad": "Dess servrar tas bort från den här enheten. Ditt andra konto förblir inloggat.",
+  "a4e63102348e413e": "Det gick inte att slutföra utloggningen",
+  "1cae0753b3a542db": "Huvudkonto",
+  "7358fc924eb75c35": "Hantera konto",
+  "9d39603f0ff2b7e8": "Logga in på ett andra konto med en kod via e-post för att även nå dess servrar.",
+  "3ae3d64f03a65178": "2 konton"
 }

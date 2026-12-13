@@ -8,6 +8,7 @@ import { msg, plural, part } from "gt-react-native";
 import { connectionAtomRuntime } from "../../connection/runtime";
 import { m } from "../../i18n/messages";
 import { archiveCloudComposerDrafts } from "../../state/use-composer-drafts";
+import { environmentsOfOtherAccounts } from "./environmentAccounts";
 
 export class CloudDraftArchiveError extends Schema.TaggedError<CloudDraftArchiveError>()(
   "CloudDraftArchiveError",
@@ -34,8 +35,11 @@ export const removeCloudEnvironments = createRuntimeCommand(connectionAtomRuntim
   execute: Effect.fn("removeCloudEnvironments")(function* (accountId: string | null) {
     const registry = yield* EnvironmentRegistry.EnvironmentRegistry;
     const entries = yield* SubscriptionRef.get(registry.entries);
+    const keep = environmentsOfOtherAccounts(accountId);
     const environmentIds = new Set(
-      [...entries.values()].filter(removedWithRelay).map((entry) => entry.target.environmentId),
+      [...entries.values()]
+        .filter((entry) => removedWithRelay(entry) && !keep.has(entry.target.environmentId))
+        .map((entry) => entry.target.environmentId),
     );
     // Backup failure must retain local file owners so a later sign-in can retry.
     yield* Effect.tryPromise({
@@ -53,6 +57,6 @@ export const removeCloudEnvironments = createRuntimeCommand(connectionAtomRuntim
           cause,
         }),
     });
-    yield* registry.removeRelayEnvironments();
+    yield* registry.removeRelayEnvironments(keep);
   }),
 });

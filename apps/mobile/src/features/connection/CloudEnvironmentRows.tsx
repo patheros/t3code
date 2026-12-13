@@ -27,6 +27,8 @@ import type { MarkedText } from "@t3tools/client-runtime/errors";
 import type { ConnectedEnvironmentSummary } from "../../state/remote-runtime-types";
 import { serverEnvironment } from "../../state/server";
 import { environmentPresentations } from "../../state/presentation";
+import { useEnvironmentAccountBadge } from "../cloud/accountBadge";
+import { additionalAccountAtom } from "../cloud/additionalAccount";
 import { availableCloudEnvironmentPresentation } from "../cloud/cloudEnvironmentPresentation";
 import { hasCloudPublicConfig } from "../cloud/publicConfig";
 import { ConnectionStatusDot } from "./ConnectionStatusDot";
@@ -59,7 +61,8 @@ export function CloudEnvironmentRows(props: CloudEnvironmentRowsProps) {
 
 function SignedInCloudEnvironmentRows(props: CloudEnvironmentRowsProps) {
   const { isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
-  if (!isSignedIn) return <ConnectedOnlyCloudEnvironmentRows {...props} />;
+  const additionalAccount = useAtomValue(additionalAccountAtom);
+  if (!isSignedIn && !additionalAccount) return <ConnectedOnlyCloudEnvironmentRows {...props} />;
   return <CloudEnvironmentRowsContent {...props} />;
 }
 
@@ -219,6 +222,7 @@ function ConnectedCloudEnvironmentRow(props: {
       awaitingApproval={enabled && presentation?.connection.awaitingApproval === true}
       errorExpanded={props.errorExpanded}
       label={props.environment.environmentLabel}
+      environmentId={props.environment.environmentId}
       machine={resolveEnvironmentMachineKind(
         serverConfig ?? (lastDescriptor === undefined ? null : { environment: lastDescriptor }),
       )}
@@ -263,6 +267,7 @@ function CloudEnvironmentRow(props: {
       connectionState={presentation.connectionState}
       errorExpanded={props.errorExpanded}
       label={props.environment.environment.label}
+      environmentId={props.environment.environment.environmentId}
       machine={resolveEnvironmentMachineKind(
         props.environment.status?.descriptor === undefined
           ? null
@@ -294,6 +299,7 @@ function CloudEnvironmentRowShell(props: {
   readonly disabled?: boolean;
   readonly errorExpanded: boolean;
   readonly label: string;
+  readonly environmentId: string;
   readonly machine: EnvironmentMachineKind;
   readonly onToggleError: () => void;
   readonly onValueChange: (enabled: boolean) => void;
@@ -304,6 +310,7 @@ function CloudEnvironmentRowShell(props: {
 }) {
   const gt = useGT();
   const m = useMessages();
+  const account = useEnvironmentAccountBadge(props.environmentId);
   const isRetrying =
     props.connectionState === "connecting" || props.connectionState === "reconnecting";
   const shouldPulse = isRetrying;
@@ -379,6 +386,14 @@ function CloudEnvironmentRowShell(props: {
           >
             {props.label}
           </Text>
+          {account ? (
+            <Text
+              className="max-w-[40%] shrink-0 rounded-full bg-subtle px-2 text-xs text-foreground-muted"
+              numberOfLines={1}
+            >
+              {account}
+            </Text>
+          ) : null}
         </View>
         {props.connectionError ? (
           <Text

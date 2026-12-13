@@ -13582,7 +13582,14 @@
   "3399ff8d8652ca56": "Los hilos se quedan en sus listas actuales.",
   "4ae50f4e814f3569": "Mantén juntos en la lista de hilos los hilos relacionados de una máquina, con hilos de otros proyectos y máquinas. Sus agentes pueden leer y cambiar los grupos. Actívalo en cada máquina. Mantén pulsado un hilo para añadirlo a un grupo, o el encabezado de un grupo para renombrarlo o desagruparlo.",
   "47cd1f3aafc890ef": [
-    ["count", "plural", { "one": [["shown"], " hilo"], "other": [["shown"], " hilos"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["shown"], " hilo"],
+        "other": [["shown"], " hilos"]
+      }
+    ]
   ],
   "079c938b15263152": [
     [
@@ -14166,5 +14173,24 @@
   ],
   "c868b348e6b2f4b0": "Quitar de la cola",
   "a8edc9a3b31cf829": "¿Quitar de la cola?",
-  "eaf3beb8101eccd9": "Ninguna opción seleccionada"
+  "eaf3beb8101eccd9": "Ninguna opción seleccionada",
+  "99dc2bc33b72657d": "Cuentas",
+  "783bc75769839629": "Añadir cuenta",
+  "62f4cc87aff78b03": "No se pudo conectar con el servicio de inicio de sesión.",
+  "fea90ee47f932ac2": "No se pudo iniciar sesión. Inténtalo de nuevo.",
+  "53e86678f96f40a9": "Esta cuenta no puede iniciar sesión con un código enviado por correo.",
+  "13a0f3ad1e87b7d6": "Esta cuenta necesita un paso de inicio de sesión que esta app no admite.",
+  "fea14a806dc7216a": "Esta cuenta ya tiene la sesión iniciada.",
+  "07a68af36898c19b": "Introduce el correo de la cuenta de T3 que quieres añadir. Le enviaremos un código de inicio de sesión.",
+  "5f906399845f916b": "Correo electrónico",
+  "1aeb08d0bf9bcace": "Enviar código",
+  "d133c3c750136112": ["Introduce el código enviado a ", ["email"], "."],
+  "b5ebabf3c9fd38f5": "Usar otro correo",
+  "91ac61e4512197ed": ["¿Cerrar la sesión de ", ["email"], "?"],
+  "b88629ce74c782ad": "Sus servidores se eliminan de este dispositivo. Tu otra cuenta sigue con la sesión iniciada.",
+  "a4e63102348e413e": "No se pudo terminar de cerrar sesión",
+  "1cae0753b3a542db": "Cuenta principal",
+  "7358fc924eb75c35": "Gestionar cuenta",
+  "9d39603f0ff2b7e8": "Inicia sesión en una segunda cuenta con un código por correo para acceder también a sus servidores.",
+  "3ae3d64f03a65178": "2 cuentas"
 }
