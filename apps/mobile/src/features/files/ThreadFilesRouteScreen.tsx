@@ -47,6 +47,8 @@ import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
 import { useUniwindTheme } from "../../lib/useUniwindTheme";
 import type { MediaVideoPreviewSource } from "../../lib/videoPreviewSource";
 import { useMediaActions } from "../../state/mediaActions";
+import { markdownFilesRenderedAtom, saveMobilePreferences } from "../../state/preferences";
+import { useAtomCommand } from "../../state/use-atom-command";
 import { type MediaActionsSource } from "../../lib/mediaActionsSource";
 import { useThreadSelection } from "../../state/use-thread-selection";
 import { useSelectedThreadWorktree } from "../../state/use-selected-thread-worktree";
@@ -687,6 +689,8 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
     cwd: canReadFiles ? directoryPath : null,
     searchQuery,
   });
+  const markdownFilesRendered = useAtomValue(markdownFilesRenderedAtom);
+  const savePreferences = useAtomCommand(saveMobilePreferences, { reportFailure: false });
   const [modeOverride, setModeOverride] = useState<{
     readonly path: string;
     readonly mode: FileViewMode;
@@ -711,12 +715,21 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
       isAudioFile ||
       isEpubFile ||
       filePreviewDelimiter({ name: relativePath }) !== null);
+  const isMarkdownFile = relativePath !== null && isMarkdownPreviewFile(relativePath);
   const activeMode =
     relativePath !== null && modeOverride?.path === relativePath
       ? modeOverride.mode
-      : targetLine !== null && filePreviewDelimiter({ name: relativePath ?? "" }) !== null
+      : targetLine !== null &&
+          (isMarkdownFile || filePreviewDelimiter({ name: relativePath ?? "" }) !== null)
         ? "source"
-        : defaultViewMode(relativePath);
+        : isMarkdownFile && markdownFilesRendered
+          ? "preview"
+          : defaultViewMode(relativePath);
+  const chooseMode = (path: string, mode: FileViewMode) => {
+    setModeOverride({ path, mode });
+    if (isMarkdownPreviewFile(path))
+      void savePreferences({ markdownFilesRendered: mode === "preview" });
+  };
   const resolvedActiveMode =
     isVideoFile || isAudioFile || isEpubFile ? "preview" : canPreview ? activeMode : "source";
   // Metadata is needed only to distinguish directories; file contents can load concurrently.
@@ -969,7 +982,7 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
               : gt({ context: "file view mode" })`Preview`,
             icon: filePreviewDelimiter({ name: relativePath }) ? "tablecells" : "eye",
             inline: true,
-            onPress: () => setModeOverride({ path: relativePath, mode: "preview" }),
+            onPress: () => chooseMode(relativePath, "preview"),
           } as const)
         : null,
       canToggleMode
@@ -978,7 +991,7 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
             title: gt({ context: "file view mode, raw source text" })`Source`,
             icon: "doc.text",
             inline: true,
-            onPress: () => setModeOverride({ path: relativePath, mode: "source" }),
+            onPress: () => chooseMode(relativePath, "source"),
           } as const)
         : null,
       resolvedActiveMode === "source"
