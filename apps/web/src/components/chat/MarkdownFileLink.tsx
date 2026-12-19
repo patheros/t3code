@@ -7,6 +7,7 @@ import {
   squashAtomCommandFailure,
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
+import { fileLinkLabelFolderEnd } from "@t3tools/shared/fileLinks";
 import type { ContextMenuSource, EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
 import { memo, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { useGT } from "gt-react";
@@ -369,6 +370,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
     if (event.button === 1) event.preventDefault();
   };
 
+  const folderEnd = fileLinkLabelFolderEnd(label);
   const tooltipContent = (
     <WorkspaceEntryTooltip path={iconPath} label={targetPath} environmentId={environmentId} />
   );
@@ -398,6 +400,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
         path={iconPath}
         environmentId={environmentId}
         label={label}
+        folderEnd={folderEnd}
         theme={theme}
       />
     </ContextChip>
@@ -423,6 +426,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
         path={iconPath}
         environmentId={environmentId}
         label={label}
+        folderEnd={folderEnd}
         theme={theme}
       />
     </ContextChip>

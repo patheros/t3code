@@ -362,7 +362,7 @@ it.each([
   });
   await vi.waitFor(() => expect(readAloudController.getSnapshot().status).toBe("playing"));
   const spoken = readAloudText(markdown, true);
-  expect(spoken).toBe("Open app.ts line 12 then L, the next line of app.ts in src.");
+  expect(spoken).toBe("Open src app.ts line 12 then L, the next line of app.ts in src.");
   const painted = async (at: number, word: string) => {
     await act(() => readAloudWords.emit({ start: at, end: at + word.length }));
     return [...(CSS.highlights.get("t3-read-aloud-word") ?? [])].map(
@@ -370,11 +370,12 @@ it.each([
         `${range.startContainer.parentElement?.closest("code, .chat-markdown-file-link") ? "path" : "prose"}: ${String(range)}`,
     );
   };
+  expect(await painted(spoken.indexOf("src"), "src")).toEqual(["path: src"]);
   expect(await painted(spoken.indexOf("app.ts"), "app.ts")).toEqual(["path: app.ts"]);
   // "line" is said for the path but shown nowhere in it, so the reply's own "line" stays unlit.
   expect(await painted(spoken.indexOf("line"), "line")).toEqual([]);
   expect(await painted(spoken.indexOf("12"), "12")).toEqual(["path: 12"]);
-  // The chip's "L12" and the path's folder are not words the reply says.
+  // The chip's "L12" is not a word the reply says.
   expect(await painted(spoken.indexOf("L,"), "L")).toEqual(["prose: L"]);
   expect(await painted(spoken.lastIndexOf("line"), "line")).toEqual(["prose: line"]);
   expect(await painted(spoken.lastIndexOf("app.ts"), "app.ts")).toEqual(["prose: app.ts"]);

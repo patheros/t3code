@@ -52,7 +52,9 @@ it("reads file chips as they show, and bare addresses as a person would say them
       "Open `apps/server/src/SpeechAligner.ts:120`, [`a.ts:4`](/repo/a.ts#L4), `b.ts:10-20`, and [the reader](src/reader.ts).",
       true,
     ),
-  ).toBe("Open SpeechAligner.ts line 120, a.ts line 4, b.ts lines 10 to 20, and the reader.");
+  ).toBe(
+    "Open src SpeechAligner.ts line 120, repo a.ts line 4, b.ts lines 10 to 20, and the reader.",
+  );
   expect(
     readAloudText(
       [
@@ -76,7 +78,7 @@ it("reads file chips as they show, and bare addresses as a person would say them
       'See :codex-file-citation{path="/repo/src/app.ts" line_range_start=12}, then :codex-followup[run the tests]{prompt="Run the tests"}.',
       true,
     ),
-  ).toBe("See app.ts line 12, then run the tests.");
+  ).toBe("See src app.ts line 12, then run the tests.");
 });
 
 it("reads shortcut symbols as key names, leaving arrows in prose to the voice", () => {
@@ -200,7 +202,9 @@ it("locates a spoken word by markdown range and by its repeats in the block", ()
 it("cues a file's name and lines where its path holds them, and leaves out the words only said", () => {
   const markdown = "See [app.ts](src/app.ts#L12) and `lib/b.ts:10-20` to line 20 of app.ts";
   const speech = readAloudSpeech(markdown, false);
-  expect(speech.text).toBe("See app.ts line 12 and b.ts lines 10 to 20 to line 20 of app.ts.");
+  expect(speech.text).toBe(
+    "See src app.ts line 12 and lib b.ts lines 10 to 20 to line 20 of app.ts.",
+  );
   const word = (text: string, last = false) => {
     const at = last ? speech.text.lastIndexOf(text) : speech.text.indexOf(text);
     return readAloudPosition(speech, at, at + text.length)?.word;
@@ -210,6 +214,12 @@ it("cues a file's name and lines where its path holds them, and leaves out the w
     end: markdown.indexOf("#"),
     cue: { text: "app.ts", occurrence: 0 },
   });
+  expect(word("src")).toEqual({
+    start: markdown.indexOf("src/"),
+    end: markdown.indexOf("src/") + 3,
+    cue: { text: "src", occurrence: 0 },
+  });
+  expect(word("lib")?.cue).toEqual({ text: "lib", occurrence: 0 });
   expect(word("12")?.cue).toEqual({ text: "12", occurrence: 0 });
   expect(word("20")).toEqual({
     start: markdown.indexOf("20"),

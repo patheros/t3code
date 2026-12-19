@@ -11,13 +11,7 @@ import {
 
 describe("buildFileLinkParentSuffixByPath", () => {
   it.each([
-    {
-      paths: ["/repo/src/index.ts", "/repo/test/index.ts"],
-      suffixes: [
-        ["/repo/src/index.ts", "repo/src"],
-        ["/repo/test/index.ts", "repo/test"],
-      ],
-    },
+    { paths: ["/repo/src/index.ts", "/repo/test/index.ts"], suffixes: [] },
     {
       paths: ["/repo/a/src/index.ts", "/repo/b/src/index.ts"],
       suffixes: [
@@ -25,8 +19,20 @@ describe("buildFileLinkParentSuffixByPath", () => {
         ["/repo/b/src/index.ts", "b/src"],
       ],
     },
-  ])("preserves suffixes for $paths", ({ paths, suffixes }) => {
+  ])("gives deeper folders only where one folder is not enough: $paths", ({ paths, suffixes }) => {
     expect([...buildFileLinkParentSuffixByPath(paths)]).toEqual(suffixes);
+  });
+});
+
+describe("fileLinkLabel", () => {
+  it.each([
+    { path: "/home/me/.claude/skills/writing/SKILL.md", label: "writing/SKILL.md" },
+    { path: String.raw`C:\Projects\Game\notes.md`, label: "Game/notes.md" },
+    { path: "./README.md", label: "README.md" },
+    { path: "/repo/a/src/index.ts", label: "a/src/index.ts" },
+  ])("shows the folder before the name of $path", ({ path, label }) => {
+    const suffixes = buildFileLinkParentSuffixByPath([path, "/repo/b/src/index.ts"]);
+    expect(fileLinkLabel({ path }, suffixes)).toBe(label);
   });
 });
 

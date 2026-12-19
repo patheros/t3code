@@ -447,10 +447,13 @@ type SpokenText = {
 function spokenParts(node: Text, block: HTMLElement) {
   const parent = node.parentElement;
   const chip = parent?.closest<HTMLElement>(FILE_CHIP_SELECTOR);
-  if (chip && block.contains(chip))
-    return "spokenFile" in chip.dataset && parent?.matches(FILE_LABEL_SELECTOR)
-      ? fileLinkLabelParts(node.data)
-      : [];
+  if (chip && block.contains(chip)) {
+    if (!("spokenFile" in chip.dataset) || !parent?.closest(FILE_LABEL_SELECTOR)) return [];
+    if (parent.matches(FILE_LABEL_SELECTOR)) return fileLinkLabelParts(node.data);
+    // The dimmed folder before the name, such as `a/src/`: its last folder is said.
+    const end = node.data.replace(/\/+$/, "").length;
+    return [{ start: node.data.lastIndexOf("/", end - 1) + 1, end }];
+  }
   const unspoken = parent?.closest(UNSPOKEN_SELECTOR);
   if (unspoken && block.contains(unspoken)) return [];
   const path = parent?.localName === "code" && !parent.closest("pre");

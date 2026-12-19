@@ -204,8 +204,9 @@ const KEY_NAMES: Record<string, string> = {
 const KEYS = /[⌘⌥⇧⌃]+[↑↓←→]?|[⎋⏎↵⌫⌦⇥]/gu;
 const sayKeys = (keys: string) => Array.from(keys, (key) => KEY_NAMES[key]).join(" ");
 
-/** A file as it is said: its name, then the lines a chip shows after it. */
+/** A file as it is said: the folder its chip shows, its name, then the lines a chip shows after it. */
 interface SpokenFile {
+  readonly folder?: string;
   readonly name: string;
   readonly lines: ReadonlyArray<string>;
 }
@@ -219,20 +220,39 @@ function spokenFile(href: string): SpokenFile | undefined {
       : file.endLine === undefined
         ? [file.line]
         : [file.line, file.endLine];
-  return { name: fileBasename(file.path).normalize("NFC"), lines: lines.map(String) };
+  const folder = file.path
+    .split(/[\\/]/)
+    .slice(0, -1)
+    .findLast((segment) => segment !== "" && segment !== ".")
+    ?.normalize("NFC");
+  return {
+    ...(folder ? { folder } : {}),
+    name: fileBasename(file.path).normalize("NFC"),
+    lines: lines.map(String),
+  };
 }
 
-/** The file's words: its name and lines at even places, the words only said between them. */
-const fileWords = ({ name, lines }: SpokenFile) => [
-  name,
-  ...lines.flatMap((line, index) => [index ? "to" : lines.length > 1 ? "lines" : "line", line]),
+/** The file's words, each shown on its chip or only said between them. */
+const fileWords = ({ folder, name, lines }: SpokenFile) => [
+  ...(folder ? [{ word: folder, shown: true }] : []),
+  { word: name, shown: true },
+  ...lines.flatMap((line, index) => [
+    { word: index ? "to" : lines.length > 1 ? "lines" : "line", shown: false },
+    { word: line, shown: true },
+  ]),
 ];
 
-/** Where `path` holds the file's name and lines, in order, or null when it spells one otherwise. */
+/** Where `path` holds the file's folder, name and lines, in order, or null when it spells one otherwise. */
 function fileParts(path: string, file: SpokenFile) {
   const parts: ReadAloudTextRange[] = [];
+  const nameAt = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1;
+  if (file.folder) {
+    const start = path.lastIndexOf(file.folder, nameAt - 1 - file.folder.length);
+    if (start === -1) return null;
+    parts.push({ start, end: start + file.folder.length });
+  }
   // The name is the last segment, so a folder spelled like it is passed over.
-  let from = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1;
+  let from = nameAt;
   for (const part of [file.name, ...file.lines]) {
     const start = path.indexOf(part, from);
     if (start === -1) return null;
@@ -370,16 +390,17 @@ export function readAloudSpeech(
     const end = node.position?.end.offset;
     const parts =
       start === undefined || end === undefined ? null : fileParts(markdown.slice(start, end), file);
-    if (start === undefined || !parts) return spread(words.join(" "), node);
+    if (start === undefined || !parts) return spread(words.map(({ word }) => word).join(" "), node);
     if (words.length > 1) named.push({ start, end: start + 1 });
     const run: Run = { text: "", sources: [] };
-    words.forEach((word, index) => {
+    let shownIndex = 0;
+    words.forEach(({ word, shown }, index) => {
       // The space goes with the word before it, so the name and lines stay apart in a cue.
       if (index) {
         run.text += " ";
         run.sources.push(run.sources.at(-1) ?? start);
       }
-      const part = index % 2 ? undefined : parts[index / 2];
+      const part = shown ? parts[shownIndex++] : undefined;
       run.text += word;
       for (let at = 0; at < word.length; at++)
         run.sources.push(start + (part ? part.start + at : 0));

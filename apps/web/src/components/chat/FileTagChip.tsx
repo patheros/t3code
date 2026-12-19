@@ -7,6 +7,8 @@ export function FileTagChipContent(props: {
   icon?: ReactNode;
   path: string;
   label: string;
+  /** Where the folder before the name ends; that part shows dimmed. */
+  folderEnd?: number | undefined;
   theme: "light" | "dark";
   environmentId?: EnvironmentId | null | undefined;
   cwd?: string | undefined;
@@ -21,7 +23,16 @@ export function FileTagChipContent(props: {
           theme={props.theme}
         />
       )}
-      <ContextChipLabel>{props.label}</ContextChipLabel>
+      <ContextChipLabel>
+        {props.folderEnd ? (
+          <>
+            <span className="opacity-60">{props.label.slice(0, props.folderEnd)}</span>
+            {props.label.slice(props.folderEnd)}
+          </>
+        ) : (
+          props.label
+        )}
+      </ContextChipLabel>
     </>
   );
 }

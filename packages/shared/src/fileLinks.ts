@@ -184,7 +184,7 @@ function fileLinkPathKey(path: string): string {
 }
 
 function pathParentSegments(pathKey: string): string[] {
-  const segments = pathKey.split("/").filter((segment) => segment.length > 0);
+  const segments = pathKey.split("/").filter((segment) => segment.length > 0 && segment !== ".");
   return segments.slice(0, -1);
 }
 
@@ -222,32 +222,31 @@ export function buildFileLinkParentSuffixByPath(
 
     for (const filePath of uniquePaths) {
       const segments = parentSegmentsByPath.get(filePath) ?? [];
-      let resolvedDepth = segments.length;
-      for (let depth = 1; depth <= segments.length; depth += 1) {
-        const candidate = segments.slice(-depth).join("/");
-        if (suffixCounts.get(candidate) === 1) {
-          resolvedDepth = depth;
-          break;
-        }
-      }
-      if (segments.length === 0) continue;
-      const suffixDepth = Math.min(segments.length, Math.max(resolvedDepth, 2));
-      suffixByPath.set(filePath, segments.slice(-suffixDepth).join("/"));
+      if (segments.length < 2) continue;
+      let depth = 1;
+      while (depth < segments.length && suffixCounts.get(segments.slice(-depth).join("/")) !== 1)
+        depth += 1;
+      if (depth > 1) suffixByPath.set(filePath, segments.slice(-depth).join("/"));
     }
   }
 
   return suffixByPath;
 }
 
+/**
+ * A file chip's label: the folder it sits in, then its name, then its lines, such as
+ * `skills/SKILL.md · L12`. Files that share a name and folder in one message get deeper folders
+ * from `buildFileLinkParentSuffixByPath`.
+ */
 export function fileLinkLabel(
   file: FilePathPosition,
   parentSuffixByPath: ReadonlyMap<string, string>,
 ): string {
-  const suffix = parentSuffixByPath.get(fileLinkPathKey(file.path));
+  const pathKey = fileLinkPathKey(file.path);
+  const folder = parentSuffixByPath.get(pathKey) ?? pathParentSegments(pathKey).at(-1);
   return (
     [
-      fileBasename(file.path),
-      suffix,
+      `${folder ? `${folder}/` : ""}${fileBasename(file.path)}`,
       file.line
         ? `L${file.line}${file.endLine ? `–${file.endLine}` : file.column ? `:C${file.column}` : ""}`
         : undefined,
@@ -259,15 +258,19 @@ export function fileLinkLabel(
   );
 }
 
+/** Where the folder before a file chip's name ends in a label made by `fileLinkLabel`. */
+export function fileLinkLabelFolderEnd(label: string): number {
+  const lines = / · L\d+(?:–\d+|:C\d+)?$/.exec(label);
+  return label.lastIndexOf("/", lines ? lines.index : label.length) + 1;
+}
+
 /**
  * Where a label made by `fileLinkLabel` holds the file's name and line numbers, in order. The
  * rest is the chip's own: the folder, the `L` before a line, and the column.
  */
 export function fileLinkLabelParts(label: string): Array<{ start: number; end: number }> {
   const lines = / · L(\d+)(?:–(\d+)|:C\d+)?$/.exec(label);
-  const head = lines ? label.slice(0, lines.index) : label;
-  const folder = head.indexOf(" · ");
-  const parts = [{ start: 0, end: folder === -1 ? head.length : folder }];
+  const parts = [{ start: fileLinkLabelFolderEnd(label), end: lines?.index ?? label.length }];
   let at = (lines?.index ?? 0) + " · L".length;
   for (const line of lines?.slice(1) ?? []) {
     if (!line) continue;
