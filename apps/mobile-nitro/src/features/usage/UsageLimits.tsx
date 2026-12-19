@@ -114,9 +114,7 @@ export function useRefreshLimits(
 export function accountName(account: LimitAccount, resolve: MessageResolver): string {
   if (account.displayName) return account.displayName;
   if (!account.email) return providerClients.get(account.driver)?.label ?? account.driver;
-  return (
-    emailInitials(account.email) || resolve(msg({ context: "fallback account name" })`Account`)
-  );
+  return account.email.split("@")[0] || resolve(msg({ context: "fallback account name" })`Account`);
 }
 
 function AccountChip(props: { readonly email: string }) {

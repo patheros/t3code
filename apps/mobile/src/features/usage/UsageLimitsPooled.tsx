@@ -49,9 +49,7 @@ const PACE_LABEL = {
 function accountName(account: LimitAccount, resolve: MessageResolver) {
   if (account.displayName) return account.displayName;
   if (!account.email) return providerClients.get(account.driver)?.label ?? account.driver;
-  return (
-    emailInitials(account.email) || resolve(msg({ context: "fallback account name" })`Account`)
-  );
+  return account.email.split("@")[0] || resolve(msg({ context: "fallback account name" })`Account`);
 }
 
 function emailInitials(email: string) {

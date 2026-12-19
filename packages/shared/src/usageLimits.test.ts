@@ -216,6 +216,36 @@ describe("pools", () => {
   };
   const laptop = { entry: { target: { label: "Laptop" } } };
 
+  it("names default-named accounts by email and keeps them in name order as windows reset", () => {
+    const account = (instanceId: string, email: string, resetsAt: string) =>
+      provider({
+        driver: claude,
+        instanceId: ProviderInstanceId.make(instanceId),
+        displayName: "Claude",
+        auth: { status: "authenticated", email },
+        usageLimits: { checkedAt, windows: [{ ...window, usedPercent: 10, resetsAt }] },
+      });
+    const input = new Map([
+      [
+        EnvironmentId.make("env-a"),
+        {
+          ...laptop,
+          serverConfig: {
+            providers: [
+              account("claude", "zed@example.com", "2026-09-03T12:00:00.000Z"),
+              account("claude-work", "amy@example.com", "2026-09-03T15:00:00.000Z"),
+            ],
+          },
+        },
+      ],
+    ]);
+    const [pool] = collectLimitPools(collectLimitAccounts(input), now);
+    expect(pool?.accounts.map((entry) => [entry.displayName, entry.email])).toEqual([
+      [null, "amy@example.com"],
+      [null, "zed@example.com"],
+    ]);
+  });
+
   it("merges one account reported natively on two environments and by a hub into one entry", () => {
     const native = provider({
       driver: claude,

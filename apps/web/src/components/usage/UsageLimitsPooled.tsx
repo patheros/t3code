@@ -114,8 +114,9 @@ function AccountName({
   if (account.displayName) return <span className={className}>{account.displayName}</span>;
   if (account.email) {
     return (
-      <span className={cn("inline-flex min-w-0 items-center", className)}>
+      <span className={cn("inline-flex min-w-0 items-center gap-1", className)}>
         <AccountChip email={account.email} />
+        <span className="min-w-0 truncate">{account.email.split("@")[0]}</span>
       </span>
     );
   }

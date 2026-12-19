@@ -401,18 +401,9 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
     ];
     const winner = fresher ? next : previous;
     const creditSource = creditSources.get(key);
-    // A hub e-mail names the account better than the driver's default instance name.
-    const hubEmail = [previous, next].some(
-      (account) => account.environments.length === 0 && account.email,
-    );
-    const displayName = previous.displayName ?? next.displayName;
     accounts.set(key, {
       ...previous,
-      displayName:
-        hubEmail &&
-        displayName?.toLowerCase() === PROVIDER_DISPLAY_NAMES[previous.driver]?.toLowerCase()
-          ? null
-          : displayName,
+      displayName: previous.displayName ?? next.displayName,
       plan: planSources.get(key)?.plan ?? previous.plan ?? next.plan,
       accentColor: previous.accentColor ?? next.accentColor,
       environments,
@@ -436,7 +427,7 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
       merge(nativeRowKey(resolveKey, environmentId, provider), {
         key: `${environmentId}:${provider.instanceId}`,
         driver: provider.driver,
-        displayName: provider.displayName?.trim() || null,
+        displayName: ownAccountName(provider.driver, provider.displayName),
         email: provider.auth.email,
         plan: provider.auth.label,
         accentColor: provider.accentColor,
@@ -660,26 +651,21 @@ export function collectLimitPools(
     else byDriver.set(account.driver, [account]);
   }
   return [...byDriver].map(([driver, members]) => {
-    const orderWindow = members
-      .flatMap((account) => account.limits.windows)
-      .sort((left, right) => compareUsageWindows(driver, left, right))[0];
-    const orderReset = (account: LimitAccount) => {
-      const window = account.limits.windows.find(
-        (window) => orderWindow && poolKey(driver, window) === poolKey(driver, orderWindow),
-      );
-      return (
-        (window ? resetMillis(poolMember(account, window, now).window) : null) ??
-        Number.POSITIVE_INFINITY
-      );
-    };
+    // A fixed order keeps each account in its place as its windows reset.
     const sorted = [...members].sort(
       (left, right) =>
-        orderReset(left) - orderReset(right) ||
         accountSortName(left).localeCompare(accountSortName(right)) ||
         left.key.localeCompare(right.key),
     );
     return { driver, accounts: sorted, windows: poolWindows(sorted, now) };
   });
+}
+
+/** A name the user gave the account; the driver's default name tells two accounts apart from nothing. */
+function ownAccountName(driver: ServerProvider["driver"], name: string | null | undefined) {
+  const trimmed = name?.trim();
+  if (!trimmed) return null;
+  return trimmed.toLowerCase() === PROVIDER_DISPLAY_NAMES[driver]?.toLowerCase() ? null : trimmed;
 }
 
 function accountSortName(account: LimitAccount): string {
