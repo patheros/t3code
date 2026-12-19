@@ -659,6 +659,11 @@ function OpenCommandPaletteDialog(props: {
   // State lags a render behind, so a repeated Enter could start a second create.
   const newProjectSubmittingRef = useRef(false);
   // "Add project" from a draft's project picker picks the new project for that draft.
+  const [newThreadMachine] = useState(() =>
+    props.openIntent?.kind === "new-thread-in" && props.openIntent.environmentId
+      ? { environmentId: props.openIntent.environmentId, draftId: props.openIntent.draftId ?? null }
+      : null,
+  );
   const [addProjectDraftId] = useState(() =>
     props.openIntent?.kind === "add-project" ? (props.openIntent.draftId ?? null) : null,
   );
@@ -1085,6 +1090,54 @@ function OpenCommandPaletteDialog(props: {
         currentProjectId === null
           ? undefined
           : projectPickerEntries.find((entry) => entry.isPreferred);
+      if (newThreadMachine !== null) {
+        const machineId = newThreadMachine.environmentId;
+        const memberGroups = new Map(
+          projectGroups.flatMap((group) =>
+            group.memberProjects
+              .filter(
+                (member) => member.environmentId === machineId && isPickableProjectMember(member),
+              )
+              .map(
+                (member) => [`${member.environmentId}:${member.id}`, { group, member }] as const,
+              ),
+          ),
+        );
+        const machineItems = buildNewThreadInProjectItems({
+          projects: [...memberGroups.values()]
+            .map(({ group, member }) => ({ ...member, displayName: group.displayName }))
+            .filter((project) => !isScratch(project)),
+          currentProjectKey:
+            currentProjectId === null ? null : `${currentProjectEnvironmentId}:${currentProjectId}`,
+          projectGroupByTargetKey: new Map(
+            [...memberGroups].map(([key, { group }]) => [key, group] as const),
+          ),
+          locationByEnvironmentId: projectEnvironmentLocationById,
+          pin: projectPin,
+          runProject: async (project) => {
+            const { draftId } = newThreadMachine;
+            if (draftId && moveDraftToProject(draftId, project)) return;
+            const group = draftId
+              ? useComposerDraftStore.getState().getDraftSession(draftId)?.group
+              : undefined;
+            const projectRef = scopeProjectRef(project.environmentId, project.id);
+            await (group ? handleNewThread(projectRef, { group }) : handleNewThread(projectRef));
+          },
+        });
+        return scratchWorkspaceRootFor(machineId) !== null
+          ? [
+              ...machineItems,
+              {
+                kind: "action" as const,
+                value: NEW_THREAD_NO_PROJECT_VALUE,
+                searchTerms: ["no project", "without project", "none"],
+                title: gt`No project`,
+                icon: <MessageSquareDashedIcon className={ITEM_ICON_CLASS} />,
+                run: () => startScratchThread(machineId),
+              },
+            ]
+          : machineItems;
+      }
       const projectItems = buildNewThreadInProjectItems({
         projects: pickerProjects.filter((project) => !isScratch(project)),
         currentProjectKey: currentEntry

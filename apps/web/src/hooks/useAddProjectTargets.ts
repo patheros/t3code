@@ -24,14 +24,38 @@ export function useAddProjectTargets(
     project.environmentId,
     ...(projectEnvironments ?? []).map((env) => env.environmentId),
   ]);
-  return environments
-    .filter(
+  return toTargets(
+    environments.filter(
       (environment) =>
         !hasProject.has(environment.environmentId) &&
         canClone.has(environment.environmentId) &&
         canCreateProjectInEnvironment(environment.connection.phase) &&
         environment.serverConfig !== null,
-    )
+    ),
+  );
+}
+
+/** Connected machines outside `listed`, for starting a draft in one of their projects. */
+export function useOtherMachines(
+  listed: readonly Pick<EnvironmentOption, "environmentId">[] | null,
+): readonly AddProjectTarget[] {
+  const { environments } = useEnvironments();
+  if (listed === null) return [];
+  const isListed = new Set(listed.map((env) => env.environmentId));
+  return toTargets(
+    environments.filter(
+      (environment) =>
+        !isListed.has(environment.environmentId) &&
+        environment.connection.phase === "connected" &&
+        environment.serverConfig !== null,
+    ),
+  );
+}
+
+function toTargets(
+  environments: ReturnType<typeof useEnvironments>["environments"],
+): readonly AddProjectTarget[] {
+  return environments
     .map((environment) => ({
       environmentId: environment.environmentId,
       label: environment.label,

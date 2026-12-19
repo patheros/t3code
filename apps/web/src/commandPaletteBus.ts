@@ -14,8 +14,10 @@ export interface CommandPaletteLinkedThreads {
 
 export interface CommandPaletteOpenDetail {
   readonly open?: "add-project" | "new-thread-in";
-  /** With add-project: the draft the new project is picked for. */
+  /** With add-project or new-thread-in: the draft the project is picked for. */
   readonly draftId?: DraftId | null;
+  /** With new-thread-in: list only this machine's projects. */
+  readonly environmentId?: EnvironmentId;
   readonly query?: string;
   readonly linkedThreads?: CommandPaletteLinkedThreads;
 }
@@ -25,7 +27,11 @@ export function openCommandPalette(detail: CommandPaletteOpenDetail = {}): void 
   // store, it would pop a stale palette once the app shell mounts.
   if (!isCommandPaletteMounted()) return;
   if (detail.open === "new-thread-in") {
-    dispatchCommandPalette({ _tag: "OpenNewThreadIn" });
+    dispatchCommandPalette({
+      _tag: "OpenNewThreadIn",
+      ...(detail.environmentId ? { environmentId: detail.environmentId } : {}),
+      ...(detail.draftId ? { draftId: detail.draftId } : {}),
+    });
   } else if (detail.open === "add-project") {
     dispatchCommandPalette({
       _tag: "OpenAddProject",

@@ -58,7 +58,12 @@ import {
 } from "./BranchToolbarBranchSelector";
 import { BranchToolbarEnvironmentSelector } from "./BranchToolbarEnvironmentSelector";
 import { openAddProjectToMachine } from "./AddProjectToMachineDialog";
-import { type AddProjectTarget, useAddProjectTargets } from "../hooks/useAddProjectTargets";
+import {
+  type AddProjectTarget,
+  useAddProjectTargets,
+  useOtherMachines,
+} from "../hooks/useAddProjectTargets";
+import { openCommandPalette } from "../commandPaletteBus";
 import { BranchToolbarEnvModeSelector } from "./BranchToolbarEnvModeSelector";
 import { PreviousWorktreeItemContent } from "./PreviousWorktreeItemContent";
 import { WorktreeRepositoriesControl } from "./WorktreeRepositoriesControl";
@@ -190,6 +195,8 @@ interface RunContextSelectorProps {
   onUsePreviousWorktree: () => void;
   addTargets: readonly AddProjectTarget[];
   onAddToMachine: (environmentId: EnvironmentId) => void;
+  otherMachines: readonly AddProjectTarget[];
+  onOtherMachine: (environmentId: EnvironmentId) => void;
 }
 
 const RunContextSelector = memo(function RunContextSelector({
@@ -214,6 +221,8 @@ const RunContextSelector = memo(function RunContextSelector({
   onUsePreviousWorktree,
   addTargets,
   onAddToMachine,
+  otherMachines,
+  onOtherMachine,
 }: RunContextSelectorProps) {
   const gt = useGT();
   const m = useMessages();
@@ -382,7 +391,9 @@ const RunContextSelector = memo(function RunContextSelector({
         {...(!isPanel ? composerFloatingLayerProps : {})}
       >
         {availableEnvironments &&
-        ((showEnvironmentPicker && onEnvironmentChange) || addTargets.length > 0) ? (
+        ((showEnvironmentPicker && onEnvironmentChange) ||
+          addTargets.length > 0 ||
+          otherMachines.length > 0) ? (
           <>
             <MenuGroup>
               <MenuGroupLabel>
@@ -471,6 +482,27 @@ const RunContextSelector = memo(function RunContextSelector({
                 </MenuSub>
               ) : null}
             </MenuGroup>
+            {otherMachines.length > 0 ? (
+              <>
+                <MenuSeparator />
+                <MenuGroup>
+                  <MenuGroupLabel>
+                    <T>Other machines</T>
+                  </MenuGroupLabel>
+                  {otherMachines.map((target) => (
+                    <MenuItem
+                      key={target.environmentId}
+                      onClick={() => onOtherMachine(target.environmentId)}
+                    >
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <EnvironmentMachineIcon kind={target.machine} className="size-3" />
+                        <span className="min-w-0 truncate">{target.label}</span>
+                      </span>
+                    </MenuItem>
+                  ))}
+                </MenuGroup>
+              </>
+            ) : null}
             {offersWorkspaceModes ? <MenuSeparator /> : null}
           </>
         ) : null}
@@ -766,8 +798,19 @@ export const BranchToolbar = memo(function BranchToolbar({
   const addTargets = useAddProjectTargets(activeProject, availableEnvironments);
   const onAddToMachine = (targetEnvironmentId: EnvironmentId | null) =>
     openAddProjectToMachine({ projectRef: activeProjectRef, targetEnvironmentId });
+  // A new chat can start on a machine without this project, in one of that machine's projects.
+  const otherMachines = useOtherMachines(
+    draftId && onEnvironmentChange ? [...(availableEnvironments ?? []), { environmentId }] : null,
+  );
+  const onOtherMachine = (machineId: EnvironmentId) =>
+    openCommandPalette({
+      open: "new-thread-in",
+      environmentId: machineId,
+      draftId: draftId ?? null,
+    });
   // A project on one machine still gets the picker when it can be added to another.
-  const hasMultipleEnvironments = (availableEnvironments?.length ?? 0) > 1 || addTargets.length > 0;
+  const hasMultipleEnvironments =
+    (availableEnvironments?.length ?? 0) > 1 || addTargets.length > 0 || otherMachines.length > 0;
   const showEnvironmentPicker = hasMultipleEnvironments && onEnvironmentChange !== undefined;
   const activeEnvironmentOption =
     availableEnvironments?.find((env) => env.environmentId === environmentId) ?? null;
@@ -816,6 +859,8 @@ export const BranchToolbar = memo(function BranchToolbar({
             onUsePreviousWorktree={onUsePreviousWorktree}
             addTargets={addTargets}
             onAddToMachine={onAddToMachine}
+            otherMachines={otherMachines}
+            onOtherMachine={onOtherMachine}
           />
         ) : null}
         {panelSection !== "workspace" ? (
@@ -868,6 +913,8 @@ export const BranchToolbar = memo(function BranchToolbar({
             onUsePreviousWorktree={onUsePreviousWorktree}
             addTargets={addTargets}
             onAddToMachine={onAddToMachine}
+            otherMachines={otherMachines}
+            onOtherMachine={onOtherMachine}
           />
         </div>
       ) : null}
@@ -889,6 +936,8 @@ export const BranchToolbar = memo(function BranchToolbar({
                 availableEnvironments={availableEnvironments}
                 {...(showEnvironmentPicker ? { onEnvironmentChange } : {})}
                 {...(addTargets.length > 0 ? { onAddToMachine: () => onAddToMachine(null) } : {})}
+                otherMachines={otherMachines}
+                onOtherMachine={onOtherMachine}
               />
               {showGitControls ? (
                 <Separator

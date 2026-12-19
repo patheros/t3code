@@ -17,6 +17,7 @@ import { useOrderWhileOpen } from "../hooks/useOrderWhileOpen";
 import { ADD_TO_MACHINE_LABEL_CLASS, type EnvironmentOption } from "./BranchToolbar.logic";
 import { EnvironmentMachineIcon } from "./EnvironmentMachineIcon";
 import { ProjectPinButton } from "./ProjectPinButton";
+import type { AddProjectTarget } from "../hooks/useAddProjectTargets";
 import { useComposerMenuProps } from "./chat/composerEventScope";
 import {
   Select,
@@ -37,12 +38,16 @@ interface BranchToolbarEnvironmentSelectorProps {
   availableEnvironments: readonly EnvironmentOption[];
   onEnvironmentChange?: (environmentId: EnvironmentId) => void;
   onAddToMachine?: (() => void) | undefined;
+  otherMachines?: readonly AddProjectTarget[];
+  onOtherMachine?: (environmentId: EnvironmentId) => void;
 }
 
 // Action values cannot collide with server-minted environment IDs.
 const AUTO_VALUE = "action:auto";
 const ADD_MACHINE_VALUE = "action:add-machine";
 const environmentValue = (id: EnvironmentId) => `env:${id}`;
+const otherMachineValue = (id: EnvironmentId) => `other:${id}`;
+const NO_OTHER_MACHINES: readonly AddProjectTarget[] = [];
 
 export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvironmentSelector({
   autoEnvironmentLabel,
@@ -52,6 +57,8 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
   availableEnvironments,
   onEnvironmentChange,
   onAddToMachine,
+  otherMachines = NO_OTHER_MACHINES,
+  onOtherMachine,
 }: BranchToolbarEnvironmentSelectorProps) {
   const gt = useGT();
   const [open, setOpen] = useState(false);
@@ -77,11 +84,20 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
       label: env.label,
     })),
     ...(onAddToMachine ? [{ value: ADD_MACHINE_VALUE, label: gt`Add to another machine` }] : []),
+    ...otherMachines.map((target) => ({
+      value: otherMachineValue(target.environmentId),
+      label: target.label,
+    })),
   ];
 
   // Match the xs control's height and padding: the composer strip has no min-height,
   // and its glass seam assumes that height even when this label is the only control.
-  if (envLocked || (onEnvironmentChange === undefined && onAddToMachine === undefined)) {
+  if (
+    envLocked ||
+    (onEnvironmentChange === undefined &&
+      onAddToMachine === undefined &&
+      otherMachines.length === 0)
+  ) {
     const lockedRow = (
       <span
         className="inline-flex h-7 min-w-0 max-w-full items-center gap-1.5 border border-transparent px-1.75 font-normal text-muted-foreground/70 text-sm sm:h-6 sm:text-xs"
@@ -110,6 +126,8 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
           onAddToMachine?.();
         } else if (value === AUTO_VALUE) {
           onAutoEnvironment?.();
+        } else if (value?.startsWith("other:")) {
+          onOtherMachine?.(value.slice(6) as EnvironmentId);
         } else if (value?.startsWith("env:")) {
           onEnvironmentChange?.(value.slice(4) as EnvironmentId);
         }
@@ -214,6 +232,27 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
             </SelectItem>
           ) : null}
         </SelectGroup>
+        {otherMachines.length > 0 ? (
+          <>
+            <SelectSeparator />
+            <SelectGroup>
+              <SelectGroupLabel>
+                <T>Other machines</T>
+              </SelectGroupLabel>
+              {otherMachines.map((target) => (
+                <SelectItem
+                  key={target.environmentId}
+                  value={otherMachineValue(target.environmentId)}
+                >
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <EnvironmentMachineIcon kind={target.machine} className="size-3 shrink-0" />
+                    <span className="min-w-0 truncate">{target.label}</span>
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </>
+        ) : null}
       </SelectPopup>
     </Select>
   );
