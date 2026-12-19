@@ -85,6 +85,14 @@ export interface SelectableMarkdownTextProps {
     readonly text: string;
     readonly start: number;
   }) => void;
+  /**
+   * Adds Read table, Read row, and Read column to a table's long-press menu (Android); `start`
+   * is the pressed cell's offset in the rendered text.
+   */
+  readonly onReadTable?: (cell: {
+    readonly start: number;
+    readonly read: "table" | "row" | "column";
+  }) => void;
   readonly fileContextMenu?: (href: string) => MarkdownFileContextMenu | undefined;
   readonly onFileContextMenuAction?: (href: string, actionId: string) => void;
   readonly linkCustomization?: (href: string) => MarkdownLinkCustomization | undefined;

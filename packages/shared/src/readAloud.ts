@@ -315,6 +315,35 @@ export type ReadAloudTablePart =
   | { readonly at: number; readonly read: "column"; readonly column: number };
 
 /**
+ * The markdown offset of row `row` (0 is the header) of table `table` among the tables a
+ * renderer shows, each given by its header cells. A table is matched by its header, so a view
+ * showing only part of the reply still finds it; when no header matches, by position.
+ */
+export function readAloudTableRowStart(
+  markdown: string,
+  shownHeaders: ReadonlyArray<ReadonlyArray<string>>,
+  table: number,
+  row: number,
+): number | null {
+  const tables: Table[] = [];
+  const collect = (node: Root | RootContent) => {
+    if (node.type === "table") tables.push(node);
+    else if ("children" in node) for (const child of node.children) collect(child);
+  };
+  collect(parser.parse(markdown));
+  const key = (cells: ReadonlyArray<string>) =>
+    cells.map((cell) => cell.replace(/\s+/g, " ").trim()).join("\t");
+  const wanted = shownHeaders[table];
+  if (!wanted) return null;
+  const before = shownHeaders.slice(0, table).filter((cells) => key(cells) === key(wanted)).length;
+  const matches = tables.filter(
+    (node) => key(node.children[0]?.children.map(nodeText) ?? []) === key(wanted),
+  );
+  const found = matches.length > 0 ? matches[before] : tables[table];
+  return found?.children[row]?.position?.start.offset ?? null;
+}
+
+/**
  * Plain text with one sentence per line, and where each spoken character came from in the
  * markdown. Speech engines read newlines as spaces, so every heading, paragraph, list item, and
  * table row ends in punctuation to keep its pause. With `words.math`, for replies that render

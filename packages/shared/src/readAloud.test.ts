@@ -11,6 +11,7 @@ import {
   splitReadAloudSpans,
   splitReadAloudText,
   spokenWordAt,
+  readAloudTableRowStart,
 } from "./readAloud.ts";
 
 it("reads visible prose and identifiers without link targets or fenced code", () => {
@@ -476,4 +477,23 @@ it("reads a whole table, one row, or one column on request, naming each value's 
   const speech = readAloudSpeech(markdown, true, {}, { at, read: "row" });
   const free = speech.text.indexOf("Free");
   expect(speech.sources[free]).toBe(markdown.indexOf("Free"));
+});
+
+it("finds a shown table's row by its header, even when the view shows only part of the reply", () => {
+  const markdown =
+    "| A | B |\n| --- | --- |\n| 1 | 2 |\n\n| Name | Price |\n| --- | --- |\n| Alice | 20 |\n| Bob | 0 |";
+  expect(readAloudTableRowStart(markdown, [["Name", "Price"]], 0, 2)).toBe(
+    markdown.indexOf("| Bob"),
+  );
+  expect(
+    readAloudTableRowStart(
+      markdown,
+      [
+        ["A", "B"],
+        ["Name", "Price"],
+      ],
+      1,
+      0,
+    ),
+  ).toBe(markdown.indexOf("| Name"));
 });

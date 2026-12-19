@@ -467,7 +467,7 @@ export function MobileEnrichedMarkdownText(props: SelectableMarkdownTextProps) {
           flavor="github"
           selectable
           contextMenuItems={
-            props.onCiteText || props.onReadFromSelection
+            props.onCiteText || props.onReadFromSelection || props.onReadTable
               ? [
                   ...(props.onCiteText
                     ? [
@@ -492,6 +492,20 @@ export function MobileEnrichedMarkdownText(props: SelectableMarkdownTextProps) {
                           }) => props.onReadFromSelection?.({ text, start: selection.start }),
                         },
                       ]
+                    : []),
+                  ...(props.onReadTable
+                    ? (
+                        [
+                          ["table", gt`Read table`],
+                          ["row", gt`Read row`],
+                          ["column", gt`Read column`],
+                        ] as const
+                      ).map(([read, text]) => ({
+                        text,
+                        table: true,
+                        onPress: ({ selection }: { selection: { start: number } }) =>
+                          props.onReadTable?.({ start: selection.start, read }),
+                      }))
                     : []),
                 ]
               : undefined

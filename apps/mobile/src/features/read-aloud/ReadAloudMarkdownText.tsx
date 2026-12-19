@@ -13,7 +13,7 @@ import type { SelectableMarkdownTextProps } from "../../native/SelectableMarkdow
 import { alertReadAloudError, useReadAloudHighlight } from "./ReadAloudButton";
 import { useReadAloudSettings } from "./useReadAloudSettings";
 import { followReadAloud } from "./readAloudFollow";
-import { readAloudSelectionSource, readAloudTapSource } from "./readAloudTap";
+import { readAloudSelectionSource, readAloudTableSource, readAloudTapSource } from "./readAloudTap";
 import { readAloudController } from "./playback";
 
 /** The web's `--read-aloud-block` and `--read-aloud-word`: its info blue at these strengths. */
@@ -125,6 +125,17 @@ export function ReadAloudMarkdownText(
                         true,
                       )
                 ).then(() => alertReadAloudError(readAloud.id, gt`Could not read aloud`));
+              }
+            : undefined
+        }
+        onReadTable={
+          readAloud.readable && settings.provider !== "off" && shown
+            ? ({ start, read }) => {
+                const part = readAloudTableSource(readAloud.markdown, shown, start, read);
+                if (!part) return;
+                void readAloudController
+                  .start(readAloud.id, readAloud.markdown, settings, undefined, false, false, part)
+                  .then(() => alertReadAloudError(readAloud.id, gt`Could not read aloud`));
               }
             : undefined
         }

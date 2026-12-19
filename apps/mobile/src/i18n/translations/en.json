@@ -13982,5 +13982,8 @@
   "b682fca3d108f9f3": "Wake snoozed threads",
   "dfb368bf2925dac5": "Settle threads",
   "9446546cea3470c0": "Select threads",
-  "9c01e0540ee9fab2": "Other machines"
+  "9c01e0540ee9fab2": "Other machines",
+  "c5fba1136b3c2770": "Read table",
+  "0943b1d0503f5133": "Read row",
+  "f774358402681320": "Read column"
 }
