@@ -18,7 +18,7 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import * as Haptics from "expo-haptics";
-import { useNavigation } from "@react-navigation/native";
+import { StackActions, useNavigation } from "@react-navigation/native";
 import { T, useGT, useMessages, Var } from "gt-react-native";
 import { m } from "../../i18n/messages";
 import { useRef, useState, type ReactNode } from "react";
@@ -46,7 +46,10 @@ import { useDebouncedValue, usePaginatedBranches } from "../../state/queries";
 import { setPendingConnectionError } from "../../state/use-remote-environment-registry";
 
 import { useEnvironmentPresentation } from "../../state/presentation";
-import { useRemoteConnections } from "../../state/use-remote-environment-registry";
+import {
+  useRemoteConnectionStatus,
+  useRemoteConnections,
+} from "../../state/use-remote-environment-registry";
 import { ConnectionStatusDot } from "../connection/ConnectionStatusDot";
 import {
   ConnectionDiagnosisDetails,
@@ -212,8 +215,15 @@ export function NewTaskEnvironmentPickerRouteScreen() {
   const { onSetEnvironmentPinned } = useRemoteConnections();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
+  const { connectedEnvironments } = useRemoteConnectionStatus();
   const pinnedEnvironments = flow.environments.filter((environment) => environment.isPinned);
   const otherEnvironments = flow.environments.filter((environment) => !environment.isPinned);
+  const listedIds = new Set(flow.environments.map((environment) => environment.environmentId));
+  // A new task can start on a machine without this project, in one of that machine's projects.
+  const otherMachines = connectedEnvironments.filter(
+    (environment) =>
+      environment.connectionState === "connected" && !listedIds.has(environment.environmentId),
+  );
   const renderRows = (environments: typeof flow.environments) => (
     <PickerSurface>
       {environments.map((environment, index) => (
@@ -273,6 +283,40 @@ export function NewTaskEnvironmentPickerRouteScreen() {
           ) : (
             renderRows(flow.environments)
           )}
+          {otherMachines.length > 0 ? (
+            <View className="gap-2">
+              <Text className="px-1 text-xs font-t3-bold uppercase text-foreground-muted">
+                <T context="section heading for machines without the chosen project">
+                  Other machines
+                </T>
+              </Text>
+              <PickerSurface>
+                {otherMachines.map((environment, index) => (
+                  <EnvironmentPickerRow
+                    key={String(environment.environmentId)}
+                    environmentId={environment.environmentId}
+                    pinned={environment.isPinned}
+                    isLast={index === otherMachines.length - 1}
+                    disabled={flow.switchingToEnvironmentId !== null}
+                    onPress={() => {
+                      void Haptics.selectionAsync();
+                      navigation.dispatch(
+                        StackActions.replace("NewTaskProject", {
+                          environmentId: environment.environmentId,
+                        }),
+                      );
+                    }}
+                    onTogglePinned={() => {
+                      void Haptics.selectionAsync();
+                      void onSetEnvironmentPinned(environment.environmentId, !environment.isPinned);
+                    }}
+                    selected={false}
+                    title={environment.environmentLabel}
+                  />
+                ))}
+              </PickerSurface>
+            </View>
+          ) : null}
         </ScrollView>
       </ScreenContent>
     </View>

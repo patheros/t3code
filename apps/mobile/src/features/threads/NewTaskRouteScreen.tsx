@@ -23,6 +23,7 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
+import type { EnvironmentId } from "@t3tools/contracts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -55,6 +56,8 @@ type NewTaskRouteParams = {
   readonly incomingShareId?: string | string[];
   /** An existing draft whose project is gone; the chosen project takes it over. */
   readonly draftId?: string | string[];
+  /** Lists only this machine's projects. */
+  readonly environmentId?: string | string[];
   readonly prompt?: string | string[];
   readonly repo?: string | string[];
   readonly pr?: string | string[];
@@ -212,7 +215,21 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
   const screenTitle = incomingShare ? gt`Start a task` : gt`Choose project`;
   const projectEmptyState = deriveProjectEmptyState(catalogState, m);
   const serverConfigs = useServerConfigs();
-  const listScopes = pickableProjectGroups(projectScopes).filter(
+  const routeEnvironmentParam = Array.isArray(route.params?.environmentId)
+    ? route.params.environmentId[0]
+    : route.params?.environmentId;
+  const machineId = (routeEnvironmentParam as EnvironmentId | undefined) ?? null;
+  const machineScopes =
+    machineId === null
+      ? projectScopes
+      : projectScopes.flatMap((scope) => {
+          const onMachine = scope.projects.filter((project) => project.environmentId === machineId);
+          const representative = onMachine[0];
+          if (!representative) return [];
+          const projectRefs = scope.projectRefs.filter((ref) => ref.environmentId === machineId);
+          return [{ ...scope, projects: onMachine, projectRefs, representative }];
+        });
+  const listScopes = pickableProjectGroups(machineScopes).filter(
     (scope) =>
       !scope.projects.every((project) =>
         isScratchProject(project, serverConfigs.get(project.environmentId)?.scratchWorkspaceRoot),
@@ -239,9 +256,14 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
   const scratchOption =
     reservedDestinationProject === null
       ? resolveNewTaskScratchOption({
-          environments: connectedEnvironments,
+          environments:
+            machineId === null
+              ? connectedEnvironments
+              : connectedEnvironments.filter(
+                  (environment) => environment.environmentId === machineId,
+                ),
           serverConfigs,
-          selectedEnvironmentId,
+          selectedEnvironmentId: machineId ?? selectedEnvironmentId,
         })
       : null;
   const canStartScratch = scratchOption?.ready === true;
@@ -545,7 +567,7 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
                 const hasMultipleProjects = scope.projects.length > 1;
                 const selectionTarget = getProjectScopeSelectionTarget(
                   scope,
-                  selectedEnvironmentId,
+                  machineId ?? selectedEnvironmentId,
                   connectedEnvironmentIds,
                 );
                 if (Platform.OS === "android") {
