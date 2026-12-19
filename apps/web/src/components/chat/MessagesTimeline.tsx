@@ -1,6 +1,8 @@
 import { readAloudController } from "../../speech/readAloud";
 import { setReadAloudRevealer } from "../../speech/readAloudHighlight";
 import { readAloudSourceAt } from "../../speech/readAloudHighlight";
+import { readAloudTablePart } from "../../speech/readAloudTable";
+import type { ReadAloudTablePart } from "@t3tools/shared/read-aloud";
 import { toastReadAloudError } from "./ReadAloudButton";
 import { T, useGT, useMessages, Var } from "gt-react";
 import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
@@ -802,6 +804,14 @@ const ConversationTimeline = memo(function ConversationTimeline({
                 ? readAloudController.start(id, markdown, readAloudSettings)
                 : readAloudController.start(id, markdown, readAloudSettings, from, true)
             ).then(() => toastReadAloudError(id, gt`Could not read aloud`));
+          },
+          readTable: (messageId: string, part: ReadAloudTablePart) => {
+            const markdown = readableText(messageId);
+            if (markdown === null) return;
+            const id = `${routeThreadKey}:${messageId}`;
+            void readAloudTablePart({ id, markdown }, readAloudSettings, part).then(() =>
+              toastReadAloudError(id, gt`Could not read aloud`),
+            );
           },
         };
   const matchedApprovalRequestIds = new Set<string>();

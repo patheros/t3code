@@ -1,4 +1,4 @@
-import type { Node, RootContent, Root } from "mdast";
+import type { Node, RootContent, Root, Table, TableRow } from "mdast";
 import { unified } from "unified";
 import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
@@ -309,6 +309,11 @@ function sourceControlPlace(host: string, path: ReadonlyArray<string>) {
 const nodeText = (node: RootContent): string =>
   "children" in node ? node.children.map(nodeText).join("") : "value" in node ? node.value : "";
 
+/** A table read on request: all of it, the row at `at`, or column `column`. */
+export type ReadAloudTablePart =
+  | { readonly at: number; readonly read: "table" | "row" }
+  | { readonly at: number; readonly read: "column"; readonly column: number };
+
 /**
  * Plain text with one sentence per line, and where each spoken character came from in the
  * markdown. Speech engines read newlines as spaces, so every heading, paragraph, list item, and
@@ -319,6 +324,8 @@ export function readAloudSpeech(
   markdown: string,
   skipCodeBlocks: boolean,
   words: ReadAloudWords = {},
+  /** Reads only this part of the table at its markdown offset `at`, cell by cell. */
+  table?: ReadAloudTablePart,
 ): ReadAloudSpeech {
   const speakMath = words.math;
   let text = "";
@@ -434,7 +441,56 @@ export function readAloudSpeech(
     }
     return "value" in node ? located(markdown, node.value, node) : added("");
   };
+  const holds = (node: Positioned, at: number) =>
+    (node.position?.start.offset ?? Infinity) <= at && at < (node.position?.end.offset ?? -1);
+  // Each row as "name. column, value. column, value", so a listener knows which value is which.
+  const readTable = (node: Table, part: ReadAloudTablePart) => {
+    const width = node.align?.length || undefined;
+    const cellsOf = (row: TableRow) =>
+      row.children.slice(0, width).map((cell) => trim(inline(cell)));
+    const [headerRow, ...rows] = node.children;
+    if (!headerRow) return;
+    const header = cellsOf(headerRow);
+    const sentence = (pieces: ReadonlyArray<Run>) =>
+      concat(
+        pieces
+          .filter((piece) => piece.text)
+          .flatMap((piece, index) => (index ? [added(". "), piece] : [piece])),
+      );
+    const labelled = (cells: ReadonlyArray<Run>, column: number) => {
+      const cell = cells[column];
+      if (!cell?.text) return added("");
+      const name = header[column];
+      return column > 0 && name?.text ? concat([name, added(", "), cell]) : cell;
+    };
+    const readRow = (row: TableRow) => {
+      const cells = cellsOf(row);
+      speak(sentence(cells.map((_, column) => labelled(cells, column))), row);
+    };
+    if (part.read === "column") {
+      const name = header[part.column];
+      if (name?.text) speak(name, headerRow);
+      for (const row of rows) {
+        const cells = cellsOf(row);
+        const value = cells[part.column];
+        if (!value?.text) continue;
+        speak(
+          part.column > 0 && cells[0]?.text ? concat([cells[0], added(", "), value]) : value,
+          row,
+        );
+      }
+      return;
+    }
+    const picked = part.read === "row" ? rows.find((row) => holds(row, part.at)) : undefined;
+    for (const row of picked ? [picked] : rows) readRow(row);
+  };
   const block = (node: Root | RootContent) => {
+    if (table) {
+      if (node.type !== "root" && !holds(node, table.at)) return;
+      if (node.type === "table") readTable(node, table);
+      else if ("children" in node) for (const child of node.children) block(child);
+      return;
+    }
     if (node.type === "paragraph" || node.type === "heading") speak(inline(node), node);
     else if (node.type === "table") {
       // A listener can't follow a grid cell by cell, so a table says its columns and size.

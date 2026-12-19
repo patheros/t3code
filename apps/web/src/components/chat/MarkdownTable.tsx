@@ -1,8 +1,15 @@
 import { T, useGT } from "gt-react";
-import { CheckIcon, CopyIcon } from "lucide-react";
-import { useRef, type ComponentProps } from "react";
+import { CheckIcon, CopyIcon, Volume2Icon } from "lucide-react";
+import { use, useRef, type ComponentProps } from "react";
 
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
+import { useClientSettings } from "../../hooks/useSettings";
+import {
+  ReadAloudTableContext,
+  readAloudTablePart,
+  tableStartAt,
+} from "../../speech/readAloudTable";
+import { toastReadAloudError } from "./ReadAloudButton";
 import {
   serializeTableElementForChat,
   serializeTableElementToCsv,
@@ -40,6 +47,16 @@ export function MarkdownTable({ children, ...props }: ComponentProps<"table">) {
       reportMarkdownActionFailure({ operation: "copy-table", format }, cause),
   });
   const copyLabel = copied ? gt`Copied` : gt`Copy table`;
+  const reply = use(ReadAloudTableContext);
+  const readAloudSettings = useClientSettings((value) => value.readAloud);
+  const readTable = () => {
+    const table = containerRef.current?.querySelector("table");
+    const at = table ? tableStartAt(table) : null;
+    if (!reply || at === null) return;
+    void readAloudTablePart(reply, readAloudSettings, { at, read: "table" }).then(() =>
+      toastReadAloudError(reply.id, gt`Could not read aloud`),
+    );
+  };
   // Insecure origins (plain http over a LAN or tailnet) have no async clipboard for images.
   const canCopyPng =
     typeof ClipboardItem !== "undefined" && typeof navigator.clipboard?.write === "function";
@@ -77,6 +94,22 @@ export function MarkdownTable({ children, ...props }: ComponentProps<"table">) {
       </ScrollArea>
       {/* Stays within the row's px-1: the chat lane clips sideways overflow. */}
       <div className="mt-0.5 -mx-1 flex items-center justify-end select-none">
+        {reply && readAloudSettings.provider !== "off" ? (
+          <SharedTooltipTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost-muted"
+                size="icon-xs"
+                aria-label={gt`Read table aloud`}
+                onClick={readTable}
+              />
+            }
+            label={gt`Read table aloud`}
+          >
+            <Volume2Icon className="size-3" />
+          </SharedTooltipTrigger>
+        ) : null}
         <Menu>
           <SharedTooltipTrigger
             render={

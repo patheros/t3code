@@ -26,6 +26,8 @@ import { primaryServerKeybindingsAtom } from "~/state/server";
 import { Button } from "../ui/button";
 import { usePortalContainer } from "../ui/portal-container";
 import { BackgroundThreadContext, HiddenThreadContext } from "./backgroundThread";
+import { tableCellAt } from "../../speech/readAloudTable";
+import type { ReadAloudTablePart } from "@t3tools/shared/read-aloud";
 
 export function AssistantSelectionToolbar({
   viewport,
@@ -45,6 +47,7 @@ export function AssistantSelectionToolbar({
   readFromHere?: {
     readonly canRead: (messageId: MessageId) => boolean;
     readonly read: (messageId: MessageId, node: Node, offset: number) => void;
+    readonly readTable: (messageId: MessageId, part: ReadAloudTablePart) => void;
   };
 }) {
   const [selection, setSelection] = useState<{
@@ -245,6 +248,12 @@ export function AssistantSelectionToolbar({
     view.getSelection()?.removeAllRanges();
     dismiss();
   };
+  const cell = readable ? tableCellAt(selection.sourceAnchor.range.startContainer) : null;
+  const readTable = (part: ReadAloudTablePart) => {
+    readFromHere?.readTable(messageId, part);
+    view.getSelection()?.removeAllRanges();
+    dismiss();
+  };
   if (!onCite && !onAskInSideChat && !readable) return null;
   return createPortal(
     <div
@@ -289,6 +298,36 @@ export function AssistantSelectionToolbar({
           <Volume2Icon aria-hidden="true" />
           {gt`Read from here`}
         </Button>
+      ) : null}
+      {cell ? (
+        <>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => readTable({ at: cell.at, read: "table" })}
+          >
+            {gt`Read table`}
+          </Button>
+          {cell.header ? null : (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => readTable({ at: cell.at, read: "row" })}
+            >
+              {gt`Read row`}
+            </Button>
+          )}
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => readTable({ at: cell.at, read: "column", column: cell.column })}
+          >
+            {gt`Read column`}
+          </Button>
+        </>
       ) : null}
     </div>,
     portalContainer ?? document.body,

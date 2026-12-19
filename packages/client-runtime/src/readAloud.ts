@@ -27,6 +27,7 @@ import {
   splitReadAloudSpans,
   spokenWordAt,
   type ReadAloudSpeech,
+  type ReadAloudTablePart,
   type ReadAloudPosition,
   type ReadAloudWords,
   type SpeakMath,
@@ -441,6 +442,7 @@ export function createReadAloudController(
     readonly markdown: string;
     readonly settings: ReadAloudSettings;
     readonly words: ReadAloudWords;
+    readonly table: ReadAloudTablePart | undefined;
   } | null = null;
   // Counts starts and user stops, so a start still waiting for its words knows it was superseded.
   let requests = 0;
@@ -474,6 +476,8 @@ export function createReadAloudController(
     from?: number,
     fromWord = false,
     keepPaused = false,
+    /** Reads only this part of a table, cell by cell, instead of the whole reply. */
+    table?: ReadAloudTablePart,
   ) => {
     const request = ++requests;
     // Only replies with formulas or emoji wait for their words, so others start in the same turn.
@@ -484,7 +488,7 @@ export function createReadAloudController(
       emoji: pendingEmoji && (await pendingEmoji.catch(() => undefined)),
     };
     if (request !== requests) return;
-    const speech = readAloudSpeech(markdown, settings.skipCodeBlocks, words);
+    const speech = readAloudSpeech(markdown, settings.skipCodeBlocks, words, table);
     const offset =
       from === undefined
         ? 0
@@ -497,7 +501,7 @@ export function createReadAloudController(
     const startPaused = keepPaused && paused;
     release();
     if (settings.provider === "off") return;
-    reading = { id, markdown, settings, words };
+    reading = { id, markdown, settings, words, table };
     // Environments make speech picked up mid-sentence from the sentence's start, for context.
     // Platform engines cannot start partway into their audio, so they start at the word.
     const leadIn =
@@ -648,7 +652,9 @@ export function createReadAloudController(
      * settings; null when it is not being read.
      */
     jump(id: string, from: number) {
-      return reading && isReading(id) ? start(id, reading.markdown, reading.settings, from) : null;
+      return reading && isReading(id)
+        ? start(id, reading.markdown, reading.settings, from, false, false, reading.table)
+        : null;
     },
     /**
      * While message `id` is being read, moves to the word at markdown offset `from`: within the
@@ -661,12 +667,13 @@ export function createReadAloudController(
         reading.markdown,
         reading.settings.skipCodeBlocks,
         reading.words,
+        reading.table,
       );
       const at = spokenWordStart(speech, from);
       if (at === undefined) return null;
       if (at >= chunkFrom && at < chunkEnd && playback?.seek?.(at - chunkStart))
         return Promise.resolve();
-      return start(id, reading.markdown, reading.settings, from, true);
+      return start(id, reading.markdown, reading.settings, from, true, false, reading.table);
     },
     /** Reads on at `speed`; players that cannot change rate read again from the current word. */
     setSpeed(speed: number) {
@@ -681,11 +688,12 @@ export function createReadAloudController(
         current.markdown,
         current.settings.skipCodeBlocks,
         current.words,
+        current.table,
       );
       const from = speech.sources.slice(spokenAt).find((source) => source >= 0);
       return from === undefined
         ? null
-        : start(current.id, current.markdown, reading.settings, from, true, true);
+        : start(current.id, current.markdown, reading.settings, from, true, true, current.table);
     },
     /** How loud the reply being read is, from 0 to 1, while it plays. */
     subscribeLevel(listener: (level: number) => void) {

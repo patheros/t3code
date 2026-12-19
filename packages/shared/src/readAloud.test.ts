@@ -461,3 +461,19 @@ it("picks speech up from the start of a word's sentence, unless that runs too lo
   const long = `${"word ".repeat(100)}end`;
   expect(readAloudSentenceStart(long, long.indexOf("end"))).toBe(long.indexOf("end"));
 });
+
+it("reads a whole table, one row, or one column on request, naming each value's column", () => {
+  const markdown =
+    "Before.\n\n| Name | Plan | Price |\n| --- | --- | --- |\n| Alice | Pro | 20 |\n| Bob | Free | 0 |\n\nAfter.";
+  const at = markdown.indexOf("| Bob");
+  const read = (table: Parameters<typeof readAloudSpeech>[3]) =>
+    readAloudSpeech(markdown, true, {}, table).text;
+  expect(read({ at, read: "table" })).toBe(
+    "Alice. Plan, Pro. Price, 20.\nBob. Plan, Free. Price, 0.",
+  );
+  expect(read({ at, read: "row" })).toBe("Bob. Plan, Free. Price, 0.");
+  expect(read({ at, read: "column", column: 2 })).toBe("Price.\nAlice, 20.\nBob, 0.");
+  const speech = readAloudSpeech(markdown, true, {}, { at, read: "row" });
+  const free = speech.text.indexOf("Free");
+  expect(speech.sources[free]).toBe(markdown.indexOf("Free"));
+});

@@ -23155,5 +23155,9 @@
   "c1356874979d901d": "Reset phone instructions to default",
   "0da4c558579ade3c": "Phone instructions",
   "6feeefb81e2ef394": "Keep replies short.",
-  "65e7a6ffa5808979": "mobile phone app message prompt custom instructions short replies"
+  "65e7a6ffa5808979": "mobile phone app message prompt custom instructions short replies",
+  "c5fba1136b3c2770": "Read table",
+  "0943b1d0503f5133": "Read row",
+  "f774358402681320": "Read column",
+  "b86b66f3eb6e62bc": "Read table aloud"
 }
