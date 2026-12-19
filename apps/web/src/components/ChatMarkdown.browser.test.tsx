@@ -307,8 +307,9 @@ it("reads from a clicked block or a selected point only while that reply is read
   const item = screen.getByText("Second item").element().firstChild;
   expect(item && readAloudSourceAt("reply", markdown, item, 7)).toBe(markdown.lastIndexOf("item"));
   // Cells hold no whitespace between them; a cell's word must not run into its neighbors.
-  const cell = screen.getByText("Edit", { exact: true }).element().firstChild;
-  expect(cell && readAloudSourceAt("reply", markdown, cell, 0)).toBe(markdown.indexOf("Edit"));
+  // A table reads only its header row, so a header cell is where a click finds a word.
+  const cell = screen.getByText("Result", { exact: true }).element().firstChild;
+  expect(cell && readAloudSourceAt("reply", markdown, cell, 0)).toBe(markdown.indexOf("Result"));
   expect(readAloudSourceAt("other", markdown, document.body, 0)).toBeNull();
   readAloudController.stop();
   await reading;

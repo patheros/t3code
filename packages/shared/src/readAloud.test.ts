@@ -104,14 +104,14 @@ it("ends every heading, list item, and table row as its own sentence", () => {
     "See (the docs)",
   ].join("\n\n");
   expect(readAloudText(text, true)).toBe(
-    "Next steps.\nRun the tests.\nPush the branch:\ncheck CI.\nFile, Change.\na.ts, Adds x.\nSee (the docs).",
+    "Next steps.\nRun the tests.\nPush the branch:\ncheck CI.\nTable: File, Change. 1 row.\nSee (the docs).",
   );
   expect(readAloudText("- هل فشل الاختبار؟\n- ٹیسٹ ناکام ہوا۔", true)).toBe(
     "هل فشل الاختبار؟\nٹیسٹ ناکام ہوا۔",
   );
 });
 
-it("reads only cells within the table's header columns", () => {
+it("reads a table as its header columns and row count", () => {
   const markdown = [
     "| Type | Meaning |",
     "| --- | --- |",
@@ -120,15 +120,13 @@ it("reads only cells within the table's header columns", () => {
     "| only |",
     "| text | value |",
   ].join("\n");
-  expect(readAloudText(markdown, true)).toBe(
-    "Type, Meaning.\n`string, null`.\na, b.\nonly.\ntext, value.",
-  );
+  expect(readAloudText(markdown, true)).toBe("Table: Type, Meaning. 4 rows.");
 });
 
 it("keeps a space the reply has before a mark, dropping only the padding it does not", () => {
   expect(readAloudText("Tout est prêt&nbsp;?", true)).toBe("Tout est prêt ?");
   expect(readAloudText("Go to https://example.com, now", true)).toBe("Go to example.com, now.");
-  expect(readAloudText("| a | ? |\n| - | - |\n| b | c |", true)).toBe("a, ?\nb, c.");
+  expect(readAloudText("| a | ? |\n| - | - |\n| b | c |", true)).toBe("Table: a, ?. 1 row.");
 });
 
 it("maps each spoken word back to its markdown, leaving added punctuation unmapped", () => {
@@ -145,7 +143,8 @@ it("maps each spoken word back to its markdown, leaving added punctuation unmapp
   expect(source("code();")).toBe("code();");
   expect(source("Next line")).toBe("Next  line");
   expect(speech.sources[speech.text.indexOf("Findings.") + "Findings".length]).toBe(-1);
-  expect(speech.sources[speech.text.indexOf("c, d") + 1]).toBe(-1);
+  expect(speech.sources[speech.text.indexOf("Table:")]).toBe(-1);
+  expect(speech.text).not.toContain("c, d");
   expect(
     speech.blocks.map((block) => [
       speech.text.slice(block.spokenStart, block.spokenEnd),
@@ -158,8 +157,7 @@ it("maps each spoken word back to its markdown, leaving added punctuation unmapp
       "Use **readAloud** and `message.id`.\nNext  line",
     ],
     ["Tom & Jerry.", "Tom &amp; Jerry"],
-    ["a, b.", "| a | b |"],
-    ["c, d.", "| c | d |"],
+    ["Table: a, b. 1 row.", "| a | b |\n| - | - |\n| c | d |"],
     ["code();", "```ts\ncode();\n```"],
   ]);
 });
@@ -308,7 +306,7 @@ it("finds the block and word being read in text a renderer shows", () => {
   expect(at("docs.")).toEqual({ block: "Use readAloud and see the docs.", word: "docs." });
   // The block is its whole line, marker included.
   expect(at("Second")).toEqual({ block: "• Second item", word: "Second" });
-  expect(at("Adds")).toEqual({ block: "a.ts\tAdds x", word: "Adds" });
+  expect(at("Change").word).toBe("Change");
   expect(at("cat.")).toEqual({ block: "The cat saw the cat.", word: "cat." });
 
   // A renderer that shows only part of the reply still finds the words it shows.

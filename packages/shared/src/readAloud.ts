@@ -436,13 +436,21 @@ export function readAloudSpeech(
   };
   const block = (node: Root | RootContent) => {
     if (node.type === "paragraph" || node.type === "heading") speak(inline(node), node);
-    else if (node.type === "table")
-      for (const row of node.children) {
-        const cells = row.children.slice(0, node.align?.length || undefined);
-        const runs = cells.map((cell) => trim(inline(cell))).filter((cell) => cell.text);
-        speak(concat(runs.flatMap((cell, index) => (index ? [added(", "), cell] : [cell]))), row);
-      }
-    else if (node.type === "math" || (speakMath && node.type === "code" && node.lang === "math"))
+    else if (node.type === "table") {
+      // A listener can't follow a grid cell by cell, so a table says its columns and size.
+      const [header] = node.children;
+      const cells = (header?.children ?? []).slice(0, node.align?.length || undefined);
+      const runs = cells.map((cell) => trim(inline(cell))).filter((cell) => cell.text);
+      const rows = node.children.length - 1;
+      speak(
+        concat([
+          added("Table: "),
+          ...runs.flatMap((cell, index) => (index ? [added(", "), cell] : [cell])),
+          added(`. ${rows} ${rows === 1 ? "row" : "rows"}`),
+        ]),
+        node,
+      );
+    } else if (node.type === "math" || (speakMath && node.type === "code" && node.lang === "math"))
       speak(spread(formula(node.value, node), node), node);
     else if (node.type === "code") {
       // A diagram's source says nothing a listener can follow.
