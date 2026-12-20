@@ -50,6 +50,14 @@ export const FILE_LINK_REVEAL_UNSAFE_CSS = `
     ) !important;
   }
 
+  [data-last-change][data-line] {
+    --diffs-line-bg: color-mix(
+      in lab,
+      var(--diffs-computed-diff-line-bg) 82%,
+      var(--diffs-addition-color-override, rgb(46 160 67))
+    ) !important;
+  }
+
   [${FILE_LINK_REVEAL_ATTRIBUTE}][data-column-number] {
     background-color: light-dark(
       color-mix(

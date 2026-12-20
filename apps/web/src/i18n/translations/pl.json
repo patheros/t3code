@@ -25116,5 +25116,16 @@
   "02662c444962cc78": "Wszystkie pliki",
   "d56209ace73dcb1f": "Tu pojawiają się pliki, które agent czyta lub zmienia w tym czacie.",
   "eaf8ab7dd440d5c3": "Ostatnie pliki",
-  "f5bd278da863b020": "Zmieniono w tym czacie"
+  "f5bd278da863b020": "Zmieniono w tym czacie",
+  "5dab0c42dd3a2389": "Poprzednia wersja",
+  "fa8b82a342f63f95": "Bieżąca",
+  "12d8e5e8138b168d": ["v", ["number"], " z ", ["count"]],
+  "2002952404189044": "Następna wersja",
+  "6c150a48d8ef6561": "Przywrócono wersję",
+  "2b35df378ab68b71": "Nie udało się przywrócić tej wersji",
+  "84735cdb5cbc90b5": ["Wersja z tury ", ["turn"], ". Zielony oznacza zmiany z tej tury."],
+  "522bcb1ef01e9818": "Wróć do bieżącej",
+  "b840360edbb64d6b": "Przywróć tę wersję",
+  "9be79e2cd1d78d72": "Nie udało się wczytać tej wersji.",
+  "9d6b5434e893cd47": "Plik nie istniał w tej turze."
 }

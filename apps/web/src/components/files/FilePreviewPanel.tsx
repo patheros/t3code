@@ -116,6 +116,13 @@ import { PreviewImage } from "./PreviewImage";
 import FileBrowserPanel from "./FileBrowserPanel";
 import { FileExplorerPane } from "./FileExplorerPane";
 import { ExplorerTabs } from "./RecentFilesPanel";
+import { FileVersionNav, FileVersionView } from "./FileVersions";
+import {
+  markChangedRenderedBlocks,
+  markChangedSourceLines,
+  useFileTurnChange,
+  useFileVersions,
+} from "./lastChange";
 import { FileBreadcrumbs } from "./FileBreadcrumbs";
 import { breadcrumbPathOf, retainedBreadcrumbTrail, trailChildOf } from "./filePath";
 import { ChunkedMarkdown } from "./ChunkedMarkdown";
@@ -966,6 +973,8 @@ interface EditableFileSurfaceProps {
   onPostRender: FilePostRender;
   onPendingChange: (relativePath: string, pending: boolean) => void;
   onEditorChange: (editor: FileEditor | null) => void;
+  /** Lines the agent's latest change to this file added. */
+  changedLines?: ReadonlySet<number> | undefined;
 }
 
 interface FileSelectionOverride {
@@ -986,6 +995,7 @@ function EditableFileSurface({
   onPostRender,
   onPendingChange,
   onEditorChange,
+  changedLines,
 }: EditableFileSurfaceProps) {
   const diffThemeName = useDiffThemeName(resolvedTheme);
   const gt = useGT();
@@ -1296,6 +1306,7 @@ function EditableFileSurface({
       selectionFrameRef.current = null;
       if (!fileContainer.isConnected) return;
       instance.setSelectedLines(selectedRange, { notify: false });
+      markChangedSourceLines(fileContainer, changedLines);
     });
   };
 
@@ -1400,6 +1411,7 @@ function RenderedMarkdownSurface({
   workspaceMutationId,
   readOnly,
   onPendingChange,
+  changedTexts,
 }: Omit<
   EditableFileSurfaceProps,
   | "resolvedTheme"
@@ -1409,10 +1421,12 @@ function RenderedMarkdownSurface({
   | "wordWrap"
   | "onPostRender"
   | "onEditorChange"
+  | "changedLines"
 > & {
   threadRef: ScopedThreadRef;
   readOnly: boolean;
   workspaceMutationId: string | null;
+  changedTexts: ReadonlyArray<string> | undefined;
 }) {
   const saveTarget = { environmentId, cwd, relativePath };
   useFileSaveSession(saveTarget, onPendingChange);
@@ -1429,14 +1443,27 @@ function RenderedMarkdownSurface({
       };
 
   return (
-    <ChunkedMarkdown
-      {...splitMarkdown(contents, undefined, { math, mathHtmlBlocks: true })}
-      cwd={cwd}
-      relativePath={relativePath}
-      threadRef={threadRef}
-      workspaceMutationId={workspaceMutationId}
-      onTaskListChange={onTaskListChange}
-    />
+    <div
+      className="contents [&_[data-last-change]]:rounded-sm [&_[data-last-change]]:bg-success/15"
+      ref={(root) => {
+        if (!root || !changedTexts) return;
+        const mark = () => markChangedRenderedBlocks(root, changedTexts);
+        mark();
+        // Chunks render as they scroll into view; mark each one as it appears.
+        const observer = new MutationObserver(mark);
+        observer.observe(root, { childList: true, subtree: true });
+        return () => observer.disconnect();
+      }}
+    >
+      <ChunkedMarkdown
+        {...splitMarkdown(contents, undefined, { math, mathHtmlBlocks: true })}
+        cwd={cwd}
+        relativePath={relativePath}
+        threadRef={threadRef}
+        workspaceMutationId={workspaceMutationId}
+        onTaskListChange={onTaskListChange}
+      />
+    </div>
   );
 }
 
@@ -1506,6 +1533,19 @@ function FilePreviewPanelContent({
   });
   const relativePath =
     attachment === undefined ? resolveFilePreviewPath(requestedPath, cwd) : requestedPath;
+  const versionPath = attachment === undefined ? relativePath : null;
+  const fileVersions = useFileVersions(threadRef, versionPath);
+  const lastChange = useFileTurnChange({
+    environmentId,
+    threadRef,
+    relativePath: versionPath,
+    version: fileVersions.at(-1),
+  });
+  const [viewedVersion, setViewedVersion] = useState<{ path: string; turn: number } | null>(null);
+  const shownVersion =
+    viewedVersion !== null && viewedVersion.path === versionPath
+      ? fileVersions.find((version) => version.checkpointTurnCount === viewedVersion.turn)
+      : undefined;
   const draft = typeof composerDraftTarget === "string";
   const addReviewComment = useComposerDraftStore((store) => store.addReviewComment);
   const quoteReadOnlySelection = (filePath: string, selection: ReadOnlySourceQuoteSelection) => {
@@ -1916,6 +1956,17 @@ function FilePreviewPanelContent({
               />
             </div>
           </ScrollArea>
+          {!isHostFile ? (
+            <FileVersionNav
+              versions={fileVersions}
+              shown={shownVersion?.checkpointTurnCount ?? null}
+              onShow={(turn) =>
+                setViewedVersion(
+                  turn === null || versionPath === null ? null : { path: versionPath, turn },
+                )
+              }
+            />
+          ) : null}
           {absolutePath &&
           (environmentId === primaryEnvironmentId ||
             environmentId === hostEnvironmentId ||
@@ -2046,7 +2097,23 @@ function FilePreviewPanelContent({
               onFocus={() => queueMicrotask(focusEditorFromContent)}
             />
           ) : null}
-          {isFolder ? null : relativePath && attachment ? (
+          {isFolder ? null : shownVersion && relativePath && !isHostFile ? (
+            <FileVersionView
+              key={`${relativePath}:${shownVersion.checkpointTurnCount}`}
+              environmentId={environmentId}
+              threadRef={threadRef}
+              cwd={cwd}
+              relativePath={relativePath}
+              version={shownVersion}
+              rendered={isMarkdown && renderMarkdown}
+              canRestore={canWriteFiles}
+              onBackToCurrent={() => setViewedVersion(null)}
+              onRestored={() => {
+                setViewedVersion(null);
+                file.refresh();
+              }}
+            />
+          ) : relativePath && attachment ? (
             <AttachmentFilePreview
               key={`${environmentId}:${attachment.id}`}
               name={attachment.name}
@@ -2197,6 +2264,7 @@ function FilePreviewPanelContent({
                   file.data.truncated || file.data.readOnly === true || isHostFile || !canWriteFiles
                 }
                 onPendingChange={handlePendingChange}
+                changedTexts={lastChange?.texts}
               />
             ) : tableDelimiter && renderTable ? (
               <DelimitedTablePreview
@@ -2235,6 +2303,7 @@ function FilePreviewPanelContent({
                   onPostRender={fileLineReveal("virtualizer")}
                   onPendingChange={handlePendingChange}
                   onEditorChange={handleEditorChangeStable}
+                  changedLines={lastChange?.lines}
                 />
               </DiffWorkerPoolProvider>
             )

@@ -23452,5 +23452,16 @@
   "02662c444962cc78": "Todos los archivos",
   "d56209ace73dcb1f": "Aquí aparecen los archivos que el agente lee o cambia en este chat.",
   "eaf8ab7dd440d5c3": "Archivos recientes",
-  "f5bd278da863b020": "Cambiado en este chat"
+  "f5bd278da863b020": "Cambiado en este chat",
+  "5dab0c42dd3a2389": "Versión anterior",
+  "fa8b82a342f63f95": "Actual",
+  "12d8e5e8138b168d": ["v", ["number"], " de ", ["count"]],
+  "2002952404189044": "Versión siguiente",
+  "6c150a48d8ef6561": "Versión restaurada",
+  "2b35df378ab68b71": "No se pudo restaurar esta versión",
+  "84735cdb5cbc90b5": ["Versión del turno ", ["turn"], ". El verde marca lo que cambió ese turno."],
+  "522bcb1ef01e9818": "Volver a la actual",
+  "b840360edbb64d6b": "Restaurar esta versión",
+  "9be79e2cd1d78d72": "No se pudo cargar esta versión.",
+  "9d6b5434e893cd47": "El archivo no existía en este turno."
 }

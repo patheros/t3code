@@ -23559,5 +23559,16 @@
   "02662c444962cc78": "Tous les fichiers",
   "d56209ace73dcb1f": "Les fichiers que l’agent lit ou modifie dans ce chat apparaissent ici.",
   "eaf8ab7dd440d5c3": "Fichiers récents",
-  "f5bd278da863b020": "Modifié dans ce chat"
+  "f5bd278da863b020": "Modifié dans ce chat",
+  "5dab0c42dd3a2389": "Version précédente",
+  "fa8b82a342f63f95": "Actuelle",
+  "12d8e5e8138b168d": ["v", ["number"], " sur ", ["count"]],
+  "2002952404189044": "Version suivante",
+  "6c150a48d8ef6561": "Version restaurée",
+  "2b35df378ab68b71": "Impossible de restaurer cette version",
+  "84735cdb5cbc90b5": ["Version du tour ", ["turn"], ". Le vert indique ce que ce tour a modifié."],
+  "522bcb1ef01e9818": "Revenir à l’actuelle",
+  "b840360edbb64d6b": "Restaurer cette version",
+  "9be79e2cd1d78d72": "Impossible de charger cette version.",
+  "9d6b5434e893cd47": "Le fichier n’existait pas à ce tour."
 }

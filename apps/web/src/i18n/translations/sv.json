@@ -23293,5 +23293,16 @@
   "02662c444962cc78": "Alla filer",
   "d56209ace73dcb1f": "Filer som agenten läser eller ändrar i den här chatten visas här.",
   "eaf8ab7dd440d5c3": "Senaste filer",
-  "f5bd278da863b020": "Ändrad i den här chatten"
+  "f5bd278da863b020": "Ändrad i den här chatten",
+  "5dab0c42dd3a2389": "Föregående version",
+  "fa8b82a342f63f95": "Aktuell",
+  "12d8e5e8138b168d": ["v", ["number"], " av ", ["count"]],
+  "2002952404189044": "Nästa version",
+  "6c150a48d8ef6561": "Versionen återställd",
+  "2b35df378ab68b71": "Det gick inte att återställa den här versionen",
+  "84735cdb5cbc90b5": ["Version från tur ", ["turn"], ". Grönt visar vad den turen ändrade."],
+  "522bcb1ef01e9818": "Tillbaka till aktuell",
+  "b840360edbb64d6b": "Återställ den här versionen",
+  "9be79e2cd1d78d72": "Det gick inte att läsa in den här versionen.",
+  "9d6b5434e893cd47": "Filen fanns inte vid den här turen."
 }
