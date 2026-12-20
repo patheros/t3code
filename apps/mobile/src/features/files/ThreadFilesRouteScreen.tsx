@@ -70,6 +70,7 @@ import { FileMarkdownPreview } from "./FileMarkdownPreview";
 import { FileTreeBrowser } from "./FileTreeBrowser";
 import { FileListTabs, RecentFilesList, useFileListTab } from "./RecentFilesList";
 import { FileComposer } from "./FileComposer";
+import { FILE_EDITOR_MAX_CHARS, FileEditor, useCanWriteFiles } from "./FileEditor";
 import { FileVersionsBar, useFileVersionContents, useFileVersions } from "./FileVersionsBar";
 import { useFileTreeEntries } from "./useFileTreeEntries";
 import { preloadWorkspaceFileContents } from "./preload-workspace-file";
@@ -712,6 +713,8 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
     readonly mode: FileViewMode;
   } | null>(null);
   const [textSelectionPath, setTextSelectionPath] = useState<string | null>(null);
+  const [editingPath, setEditingPath] = useState<string | null>(null);
+  const canWriteFiles = useCanWriteFiles(environmentId);
   const [previewRevision, setPreviewRevision] = useState(0);
   const previewKey = JSON.stringify([environmentId, cwd, relativePath, previewRevision]);
   const [fullScreenPreview, setFullScreenPreview] = useState<FilePreviewSource | null>(null);
@@ -900,7 +903,17 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
       navigation.dispatch(data.action);
     }
   });
+  const canEdit =
+    canWriteFiles &&
+    cwd !== null &&
+    relativePath !== null &&
+    shownTurn === null &&
+    currentFileContents !== null &&
+    !fileTruncated &&
+    currentFileContents.length <= FILE_EDITOR_MAX_CHARS;
+  const editing = canEdit && editingPath === relativePath;
   const canQuoteLines =
+    !editing &&
     shownTurn === null &&
     threadId !== null &&
     resolvedActiveMode === "source" &&
@@ -1033,6 +1046,15 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
             icon: "text.alignleft",
             inline: false,
             onPress: () => setCodeWordBreak(!appearance.codeWordBreak),
+          } as const)
+        : null,
+      canEdit && !editing
+        ? ({
+            id: "edit",
+            title: gt({ context: "verb, edits the file's text" })`Edit`,
+            icon: "square.and.pencil",
+            inline: false,
+            onPress: () => setEditingPath(relativePath),
           } as const)
         : null,
       canSelectText
@@ -1241,81 +1263,98 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
         actions={fileMenuActions}
       />
       <ScreenContent>
-        <FileContent
-          key={`${previewKey}:${shownTurn ?? "current"}`}
-          activeMode={resolvedActiveMode}
-          cwd={cwd}
-          environmentId={environmentId}
-          previewUri={previewUri}
-          previewFailure={assetPreview._tag === "Failure" ? assetPreview.reason : null}
-          onRetryPreview={handleRetryPreview}
-          videoSource={videoSource}
-          mediaSource={mediaSource}
-          resolveVideoUri={assetPreview.refresh}
-          fileContents={fileContents}
-          fileError={decodedTextPending ? null : fileQuery.error}
-          initialLine={targetLine}
-          relativePath={relativePath}
-          threadId={threadId}
-          truncated={fileTruncated}
-          selectable={selectingText}
-          selectedRowIds={canQuoteLines ? commentSelection.selectedRowIds : undefined}
-          onPressLine={
-            canQuoteLines
-              ? ({ rowId, gesture }) => commentSelection.pressLine(rowId, gesture)
-              : undefined
-          }
-          onRefresh={() => {
-            setFileRefreshCount((count) => count + 1);
-            return fileQuery.refresh();
-          }}
-        />
-        {canQuoteLines ? (
-          <ReviewSelectionActionBar
-            bottomInset={insets.bottom}
-            action={commentSelection.selectionAction}
-            onClear={commentSelection.clearSelection}
+        {editing && environmentId !== null && cwd !== null && currentFileContents !== null ? (
+          <FileEditor
+            environmentId={environmentId}
+            cwd={cwd}
+            relativePath={relativePath}
+            initialContents={currentFileContents}
+            onClose={() => setEditingPath(null)}
+            onSaved={() => {
+              setEditingPath(null);
+              setFileRefreshCount((count) => count + 1);
+              void fileQuery.refresh();
+            }}
           />
-        ) : null}
-        {environmentId !== null &&
-        threadId !== null &&
-        commentSelection.selectedRowIds.length === 0 ? (
-          <KeyboardStickyView
-            pointerEvents="box-none"
-            style={{ position: "absolute", bottom: 0, left: 0, right: 0, top: 0 }}
-            offset={{ closed: 0, opened: insets.bottom - 8 }}
-          >
-            <View
-              pointerEvents="box-none"
-              className="absolute inset-x-3 gap-2"
-              style={{ bottom: insets.bottom + 8 }}
-            >
-              <FileVersionsBar
-                environmentId={environmentId}
-                threadId={threadId}
-                cwd={cwd}
-                relativePath={relativePath}
-                versions={fileVersions}
-                shownTurn={shownTurn}
-                shownContents={versionContents}
-                onShow={(turn) =>
-                  setViewedVersion(turn === null ? null : { path: relativePath, turn })
-                }
-                onRestored={() => {
-                  setViewedVersion(null);
-                  setFileRefreshCount((count) => count + 1);
-                  void fileQuery.refresh();
-                }}
+        ) : (
+          <>
+            <FileContent
+              key={`${previewKey}:${shownTurn ?? "current"}`}
+              activeMode={resolvedActiveMode}
+              cwd={cwd}
+              environmentId={environmentId}
+              previewUri={previewUri}
+              previewFailure={assetPreview._tag === "Failure" ? assetPreview.reason : null}
+              onRetryPreview={handleRetryPreview}
+              videoSource={videoSource}
+              mediaSource={mediaSource}
+              resolveVideoUri={assetPreview.refresh}
+              fileContents={fileContents}
+              fileError={decodedTextPending ? null : fileQuery.error}
+              initialLine={targetLine}
+              relativePath={relativePath}
+              threadId={threadId}
+              truncated={fileTruncated}
+              selectable={selectingText}
+              selectedRowIds={canQuoteLines ? commentSelection.selectedRowIds : undefined}
+              onPressLine={
+                canQuoteLines
+                  ? ({ rowId, gesture }) => commentSelection.pressLine(rowId, gesture)
+                  : undefined
+              }
+              onRefresh={() => {
+                setFileRefreshCount((count) => count + 1);
+                return fileQuery.refresh();
+              }}
+            />
+            {canQuoteLines ? (
+              <ReviewSelectionActionBar
+                bottomInset={insets.bottom}
+                action={commentSelection.selectionAction}
+                onClear={commentSelection.clearSelection}
               />
-              <FileComposer
-                environmentId={environmentId}
-                threadId={threadId}
-                relativePath={relativePath}
-                onOpenChat={handleReturnToThread}
-              />
-            </View>
-          </KeyboardStickyView>
-        ) : null}
+            ) : null}
+            {environmentId !== null &&
+            threadId !== null &&
+            commentSelection.selectedRowIds.length === 0 ? (
+              <KeyboardStickyView
+                pointerEvents="box-none"
+                style={{ position: "absolute", bottom: 0, left: 0, right: 0, top: 0 }}
+                offset={{ closed: 0, opened: insets.bottom - 8 }}
+              >
+                <View
+                  pointerEvents="box-none"
+                  className="absolute inset-x-3 gap-2"
+                  style={{ bottom: insets.bottom + 8 }}
+                >
+                  <FileVersionsBar
+                    environmentId={environmentId}
+                    threadId={threadId}
+                    cwd={cwd}
+                    relativePath={relativePath}
+                    versions={fileVersions}
+                    shownTurn={shownTurn}
+                    shownContents={versionContents}
+                    onShow={(turn) =>
+                      setViewedVersion(turn === null ? null : { path: relativePath, turn })
+                    }
+                    onRestored={() => {
+                      setViewedVersion(null);
+                      setFileRefreshCount((count) => count + 1);
+                      void fileQuery.refresh();
+                    }}
+                  />
+                  <FileComposer
+                    environmentId={environmentId}
+                    threadId={threadId}
+                    relativePath={relativePath}
+                    onOpenChat={handleReturnToThread}
+                  />
+                </View>
+              </KeyboardStickyView>
+            ) : null}
+          </>
+        )}
       </ScreenContent>
       <FilePreviewModal
         source={fullScreenPreview}
