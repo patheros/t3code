@@ -13,6 +13,8 @@ import {
 } from "../read-aloud/readAloudFollow";
 import { resolveWorktreeSetupAnchorIndex } from "./worktree-setup-state";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
+import { formatFilePathPosition } from "@t3tools/shared/fileLinks";
+import { isFileReviewSectionId } from "@t3tools/shared/reviewCommentFormat";
 import { Sheet } from "../../components/ui/Sheet";
 import { ListActionRow } from "../../components/ui/ListActionRow";
 import { ListSection } from "../../components/ui/ListSection";
@@ -3175,6 +3177,20 @@ function UserMessageMarkdownContent(props: UserMessageContentProps) {
               key={segment.comment.id}
               comment={segment.comment}
               colors={props.reviewCommentColors}
+              onOpenFile={
+                isFileReviewSectionId(segment.comment.sectionId)
+                  ? () =>
+                      props.linkHandlers.onLinkPress(
+                        // `./` keeps a relative `name.md:4` from reading as a URL scheme.
+                        `${isAbsolutePath(segment.comment.filePath) ? "" : "./"}${formatFilePathPosition(
+                          {
+                            path: segment.comment.filePath,
+                            line: segment.comment.startIndex + 1,
+                          },
+                        )}`,
+                      )
+                  : undefined
+              }
             />
           );
         }

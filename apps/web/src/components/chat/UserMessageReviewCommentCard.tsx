@@ -2,6 +2,7 @@ import { use } from "react";
 import { useMessages } from "gt-react";
 import { FileDiff } from "@pierre/diffs/react";
 import {
+  isFileReviewSectionId,
   isUserAuthoredReviewComment,
   resolveReviewCommentSectionTitle,
 } from "@t3tools/shared/reviewCommentFormat";
@@ -23,6 +24,7 @@ import {
   formatReviewCommentFence,
   type ReviewCommentContext,
 } from "../../reviewCommentContext";
+import { useRightPanelStore } from "../../rightPanelStore";
 import { TimelineRowCtx } from "./timelineRowContext";
 
 const USER_MESSAGE_MARKDOWN: MarkdownExtensions = { userMessage: true, leadingWhitespace: true };
@@ -39,13 +41,29 @@ export default function UserMessageReviewCommentCard({
   const patch = buildReviewCommentRenderablePatch(comment);
   const renderablePatch = getRenderablePatch(patch, `review-comment:${comment.id}`, undefined, m);
   const sectionTitle = resolveReviewCommentSectionTitle(comment);
+  // A quote from an open file reopens that file at the quoted lines.
+  const fileThreadRef = isFileReviewSectionId(comment.sectionId) ? ctx.threadRef : null;
 
   return (
     <div className="space-y-2 rounded-lg border border-border/70 bg-background/70 p-3">
       <div className="space-y-1">
-        <div className="text-xs font-medium text-foreground">
-          {formatWorkspaceRelativePath(comment.filePath, ctx.workspaceRoot)}
-        </div>
+        {fileThreadRef ? (
+          <button
+            type="button"
+            className="text-left text-xs font-medium text-foreground hover:underline"
+            onClick={() =>
+              useRightPanelStore
+                .getState()
+                .openFile(fileThreadRef, comment.filePath, comment.startIndex + 1)
+            }
+          >
+            {formatWorkspaceRelativePath(comment.filePath, ctx.workspaceRoot)}
+          </button>
+        ) : (
+          <div className="text-xs font-medium text-foreground">
+            {formatWorkspaceRelativePath(comment.filePath, ctx.workspaceRoot)}
+          </div>
+        )}
         <div className="text-2xs text-muted-foreground">
           {reviewCommentSectionText(sectionTitle, m)} ·{" "}
           {reviewCommentRangeText(comment.rangeLabel, m)}

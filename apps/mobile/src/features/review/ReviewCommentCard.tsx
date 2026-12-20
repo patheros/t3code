@@ -1,7 +1,14 @@
 import { useMessages } from "gt-react-native";
 import { memo, useMemo, useState } from "react";
 import { getFiletypeFromFileName } from "@pierre/diffs/utils/getFiletypeFromFileName";
-import { ScrollView, StyleSheet, Text as NativeText, View, type ColorValue } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text as NativeText,
+  View,
+  type ColorValue,
+} from "react-native";
 import {
   isFileQuoteReviewComment,
   isFileReviewSectionId,
@@ -53,6 +60,8 @@ export function useReviewCommentColors(): ReviewCommentColors {
 export const ReviewCommentCard = memo(function ReviewCommentCard(props: {
   readonly comment: ReviewInlineComment;
   readonly colors: ReviewCommentColors;
+  /** Set for a quote from an open file: tapping the header reopens it there. */
+  readonly onOpenFile?: (() => void) | undefined;
 }) {
   const { codeSurface, nativeReviewDiffStyle } = useAppearanceCodeSurface();
   const messages = useMessages();
@@ -148,8 +157,11 @@ export const ReviewCommentCard = memo(function ReviewCommentCard(props: {
         borderColor: props.colors.border,
       }}
     >
-      <View
-        className="flex-row items-center gap-2 border-b px-3 py-2"
+      <Pressable
+        accessibilityRole={props.onOpenFile ? "link" : undefined}
+        disabled={!props.onOpenFile}
+        onPress={props.onOpenFile}
+        className="flex-row items-center gap-2 border-b px-3 py-2 active:opacity-70"
         style={{ borderColor: props.colors.border }}
       >
         <View
@@ -175,7 +187,7 @@ export const ReviewCommentCard = memo(function ReviewCommentCard(props: {
             {reviewCommentSectionText(sectionTitle, messages)} · {props.comment.rangeLabel}
           </Text>
         </View>
-      </View>
+      </Pressable>
       {props.comment.text.length > 0 ? (
         <View className="px-3 py-3">
           <SelectableMarkdownText
