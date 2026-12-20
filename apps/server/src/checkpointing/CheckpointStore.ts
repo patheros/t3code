@@ -105,6 +105,12 @@ export class CheckpointStore extends Context.Service<
       input: DiffCheckpointsInput,
     ) => Effect.Effect<string, CheckpointStoreError>;
 
+    readonly readCheckpointFile: (input: {
+      readonly cwd: string;
+      readonly checkpointRef: CheckpointRef;
+      readonly path: string;
+    }) => Effect.Effect<string | null, CheckpointStoreError>;
+
     /** Null means HEAD is unchanged or unrecorded; all changed paths then belong to the turn. */
     readonly listAuthoredPaths: (
       input: ListAuthoredPathsInput,
@@ -191,6 +197,13 @@ export const make = Effect.gen(function* () {
     return yield* checkpoints.diffCheckpoints(input);
   });
 
+  const readCheckpointFile: CheckpointStore["Service"]["readCheckpointFile"] = Effect.fn(
+    "readCheckpointFile",
+  )(function* (input) {
+    const checkpoints = yield* resolveCheckpoints(input.cwd);
+    return checkpoints.readCheckpointFile ? yield* checkpoints.readCheckpointFile(input) : null;
+  });
+
   const listAuthoredPaths: CheckpointStore["Service"]["listAuthoredPaths"] = Effect.fn(
     "listAuthoredPaths",
   )(function* (input) {
@@ -215,6 +228,7 @@ export const make = Effect.gen(function* () {
     copyCheckpointRefIfUnchanged,
     restoreCheckpoint,
     diffCheckpoints,
+    readCheckpointFile,
     listAuthoredPaths,
     deleteCheckpointRefs,
   });

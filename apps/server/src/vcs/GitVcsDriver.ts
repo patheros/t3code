@@ -2739,6 +2739,19 @@ export const makeVcsDriverShape = Effect.fn("makeGitVcsDriverShape")(function* (
       return result.stdout;
     }),
 
+    readCheckpointFile: Effect.fn("GitVcsDriver.checkpoints.readCheckpointFile")(function* (input) {
+      const result = yield* execute({
+        operation: "GitVcsDriver.checkpoints.readCheckpointFile",
+        cwd: input.cwd,
+        // `./` makes the path relative to cwd, which can be a subdirectory of the repository.
+        args: ["cat-file", "blob", `${input.checkpointRef}:./${input.path}`],
+        env: { LC_ALL: "C" },
+        allowNonZeroExit: true,
+        maxOutputBytes: VcsDriver.CHECKPOINT_DIFF_MAX_OUTPUT_BYTES,
+      });
+      return result.exitCode === 0 ? result.stdout : null;
+    }),
+
     listAuthoredPaths: Effect.fn("GitVcsDriver.checkpoints.listAuthoredPaths")(function* (input) {
       const operation = "GitVcsDriver.checkpoints.listAuthoredPaths";
       let range;

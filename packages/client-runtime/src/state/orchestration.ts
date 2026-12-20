@@ -187,6 +187,13 @@ export function createOrchestrationEnvironmentAtoms<R, E>(
       tag: ORCHESTRATION_V2_WS_METHODS.getTurnDiff,
       ...onCheckpointDiffAnswer,
     }),
+    // A turn's checkpoint never changes, so its files stay fresh.
+    checkpointFile: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:orchestration:checkpoint-file",
+      tag: ORCHESTRATION_V2_WS_METHODS.getCheckpointFile,
+      staleTimeMs: 300_000,
+      idleTtlMs: 300_000,
+    }),
     workflowScript: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:orchestration:workflow-script",
       tag: ORCHESTRATION_V2_WS_METHODS.getWorkflowScript,

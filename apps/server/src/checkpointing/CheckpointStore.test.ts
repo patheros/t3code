@@ -120,6 +120,24 @@ it.layer(layerTest)("CheckpointStore.layer", (it) => {
       expect(yield* checkpointStore.isGitRepository(nested)).toBe(true);
     }),
   );
+  it.effect("reads a file as a checkpoint recorded it", () =>
+    Effect.gen(function* () {
+      const tmp = yield* makeTmpDir();
+      yield* initRepoWithCommit(tmp);
+      const checkpointStore = yield* CheckpointStore.CheckpointStore;
+      const checkpointRef = checkpointRefForThreadTurn(ThreadId.make("thread-read-file"), 1);
+      yield* writeTextFile(NodePath.join(tmp, "notes.md"), "first draft\n");
+      yield* checkpointStore.captureCheckpoint({ cwd: tmp, checkpointRef });
+      yield* writeTextFile(NodePath.join(tmp, "notes.md"), "second draft\n");
+
+      expect(
+        yield* checkpointStore.readCheckpointFile({ cwd: tmp, checkpointRef, path: "notes.md" }),
+      ).toBe("first draft\n");
+      expect(
+        yield* checkpointStore.readCheckpointFile({ cwd: tmp, checkpointRef, path: "absent.md" }),
+      ).toBeNull();
+    }),
+  );
   describe("diffCheckpoints", () => {
     it.effect("returns full oversized checkpoint diffs without truncation", () =>
       Effect.gen(function* () {

@@ -1,6 +1,8 @@
 import {
   CHECKPOINT_DIFF_TRUNCATED_MARKER,
   type CheckpointRef,
+  type OrchestrationGetCheckpointFileInput,
+  type OrchestrationGetCheckpointFileResult,
   OrchestrationGetTurnDiffResult,
   type OrchestrationGetFullThreadDiffInput,
   type OrchestrationGetFullThreadDiffResult,
@@ -69,6 +71,11 @@ export class CheckpointDiffQuery extends Context.Service<
     readonly getFullThreadDiff: (
       input: OrchestrationGetFullThreadDiffInput,
     ) => Effect.Effect<OrchestrationGetFullThreadDiffResult, CheckpointServiceError>;
+
+    /** A file as the checkpoint of turn `turnCount` recorded it. */
+    readonly getCheckpointFile: (
+      input: OrchestrationGetCheckpointFileInput,
+    ) => Effect.Effect<OrchestrationGetCheckpointFileResult, CheckpointServiceError>;
   }
 >()("t3/checkpointing/CheckpointDiffQuery") {}
 
@@ -492,9 +499,37 @@ export const make = Effect.gen(function* () {
     return turnDiff satisfies OrchestrationGetFullThreadDiffResult;
   });
 
+  const getCheckpointFile: CheckpointDiffQuery["Service"]["getCheckpointFile"] = Effect.fn(
+    "getCheckpointFile",
+  )(function* (input) {
+    const operation = "CheckpointDiffQuery.getCheckpointFile";
+    const projection = yield* threads
+      .getCheckpointContext(input.threadId)
+      .pipe(
+        Effect.mapError(
+          (cause) =>
+            new CheckpointThreadNotFoundError({ operation, threadId: input.threadId, cause }),
+        ),
+      );
+    const checkpoint = projection.checkpoints.find(
+      (candidate) => candidate.status === "ready" && candidate.appRunOrdinal === input.turnCount,
+    );
+    const scope = projection.checkpointScopes.find(
+      (candidate) => candidate.id === checkpoint?.scopeId,
+    );
+    if (checkpoint === undefined || scope === undefined) return { contents: null };
+    const contents = yield* checkpointStore.readCheckpointFile({
+      cwd: scope.cwd,
+      checkpointRef: checkpoint.ref,
+      path: input.path,
+    });
+    return { contents };
+  });
+
   return CheckpointDiffQuery.of({
     getTurnDiff,
     getFullThreadDiff,
+    getCheckpointFile,
   });
 });
 

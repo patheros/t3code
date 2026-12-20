@@ -71,6 +71,7 @@ import {
   type AcpRegistryListProvidersInput,
   type AcpRegistryListSessionsInput,
   type AcpRegistrySetProviderInput,
+  OrchestrationGetCheckpointFileError,
   OrchestrationGetFullThreadDiffError,
   OrchestrationSearchThreadsError,
   OrchestrationV2SearchThreadError,
@@ -2769,6 +2770,16 @@ export const layerWsRpc = (
               (cause) =>
                 new OrchestrationGetTurnDiffError({
                   message: "Failed to load turn diff",
+                  cause,
+                }),
+            ),
+          ),
+        [ORCHESTRATION_V2_WS_METHODS.getCheckpointFile]: (input) =>
+          checkpointDiffQuery.getCheckpointFile(input).pipe(
+            Effect.mapError(
+              (cause) =>
+                new OrchestrationGetCheckpointFileError({
+                  message: "Failed to read the file at that turn",
                   cause,
                 }),
             ),

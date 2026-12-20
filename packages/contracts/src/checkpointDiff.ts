@@ -63,6 +63,28 @@ export const OrchestrationGetFullThreadDiffInput = Schema.Struct({
 });
 export type OrchestrationGetFullThreadDiffInput = typeof OrchestrationGetFullThreadDiffInput.Type;
 
+export const OrchestrationGetCheckpointFileInput = Schema.Struct({
+  threadId: ThreadId,
+  turnCount: NonNegativeInt,
+  /** Relative to the thread's folder. */
+  path: TrimmedNonEmptyString,
+});
+export type OrchestrationGetCheckpointFileInput = typeof OrchestrationGetCheckpointFileInput.Type;
+
+export const OrchestrationGetCheckpointFileResult = Schema.Struct({
+  /** Null when the file did not exist at that turn. */
+  contents: Schema.NullOr(Schema.String),
+});
+export type OrchestrationGetCheckpointFileResult = typeof OrchestrationGetCheckpointFileResult.Type;
+
+export class OrchestrationGetCheckpointFileError extends Schema.TaggedError<OrchestrationGetCheckpointFileError>()(
+  "OrchestrationGetCheckpointFileError",
+  {
+    message: TrimmedNonEmptyString,
+    cause: Schema.optional(Schema.Defect()),
+  },
+) {}
+
 export const OrchestrationGetFullThreadDiffResult = ThreadTurnDiff;
 export type OrchestrationGetFullThreadDiffResult = typeof OrchestrationGetFullThreadDiffResult.Type;
 

@@ -132,6 +132,12 @@ export interface VcsCheckpointOps {
     input: VcsRestoreCheckpointInput,
   ) => Effect.Effect<boolean, VcsError>;
   readonly diffCheckpoints: (input: VcsDiffCheckpointsInput) => Effect.Effect<string, VcsError>;
+  /** A file's text at a checkpoint, or null when it had no such file. `path` is relative to `cwd`. */
+  readonly readCheckpointFile?: (input: {
+    readonly cwd: string;
+    readonly checkpointRef: string;
+    readonly path: string;
+  }) => Effect.Effect<string | null, VcsError>;
   readonly listAuthoredPaths: (
     input: VcsListAuthoredPathsInput,
   ) => Effect.Effect<ReadonlySet<string> | null, VcsError>;

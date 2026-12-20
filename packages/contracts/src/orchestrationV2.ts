@@ -59,6 +59,8 @@ import {
   OrchestrationSearchThreadsResult,
 } from "./threadSearch.ts";
 import {
+  OrchestrationGetCheckpointFileInput,
+  OrchestrationGetCheckpointFileResult,
   OrchestrationGetFullThreadDiffInput,
   OrchestrationGetFullThreadDiffResult,
   OrchestrationGetTurnDiffInput,
@@ -4591,6 +4593,7 @@ export type OrchestrationV2ServerCommand = OrchestrationV2Command | Orchestratio
 export const ORCHESTRATION_V2_WS_METHODS = {
   dispatchCommand: "orchestration.dispatchCommand",
   getTurnDiff: "orchestration.getTurnDiff",
+  getCheckpointFile: "orchestration.getCheckpointFile",
   getFullThreadDiff: "orchestration.getFullThreadDiff",
   searchThreads: "orchestration.searchThreads",
   searchThread: "orchestration.searchThread",
@@ -5407,6 +5410,10 @@ export const OrchestrationV2RpcSchemas = {
   getTurnDiff: {
     input: OrchestrationGetTurnDiffInput,
     output: OrchestrationGetTurnDiffResult,
+  },
+  getCheckpointFile: {
+    input: OrchestrationGetCheckpointFileInput,
+    output: OrchestrationGetCheckpointFileResult,
   },
   getFullThreadDiff: {
     input: OrchestrationGetFullThreadDiffInput,

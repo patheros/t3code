@@ -154,6 +154,7 @@ import {
   PersistChatAttachmentsResult,
 } from "./chatAttachment.ts";
 import {
+  OrchestrationGetCheckpointFileError,
   OrchestrationGetFullThreadDiffError,
   OrchestrationGetTurnDiffError,
 } from "./checkpointDiff.ts";
@@ -2318,6 +2319,15 @@ const WsOrchestrationV2GetTurnDiffRpc = Rpc.make(ORCHESTRATION_V2_WS_METHODS.get
   error: Schema.Union([OrchestrationGetTurnDiffError, EnvironmentAuthorizationError]),
 });
 
+const WsOrchestrationV2GetCheckpointFileRpc = Rpc.make(
+  ORCHESTRATION_V2_WS_METHODS.getCheckpointFile,
+  {
+    payload: OrchestrationV2RpcSchemas.getCheckpointFile.input,
+    success: OrchestrationV2RpcSchemas.getCheckpointFile.output,
+    error: Schema.Union([OrchestrationGetCheckpointFileError, EnvironmentAuthorizationError]),
+  },
+);
+
 const WsOrchestrationV2GetFullThreadDiffRpc = Rpc.make(
   ORCHESTRATION_V2_WS_METHODS.getFullThreadDiff,
   {
@@ -2954,6 +2964,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsOrchestrationV2ForceStopThreadRpc,
   WsOrchestrationV2GetTurnItemRpc,
   WsOrchestrationV2GetTurnDiffRpc,
+  WsOrchestrationV2GetCheckpointFileRpc,
   WsOrchestrationV2GetFullThreadDiffRpc,
   WsOrchestrationV2SearchThreadsRpc,
   WsOrchestrationV2SearchThreadRpc,
