@@ -14242,5 +14242,6 @@
   "12d8e5e8138b168d": ["v", ["number"], " sur ", ["count"]],
   "2002952404189044": "Version suivante",
   "2b35df378ab68b71": "Impossible de restaurer cette version",
-  "b840360edbb64d6b": "Restaurer cette version"
+  "b840360edbb64d6b": "Restaurer cette version",
+  "9b5b280dac02d1ec": "Message à l’agent"
 }

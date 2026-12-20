@@ -14055,5 +14055,6 @@
   "12d8e5e8138b168d": ["v", ["number"], " av ", ["count"]],
   "2002952404189044": "Nästa version",
   "2b35df378ab68b71": "Det gick inte att återställa den här versionen",
-  "b840360edbb64d6b": "Återställ den här versionen"
+  "b840360edbb64d6b": "Återställ den här versionen",
+  "9b5b280dac02d1ec": "Meddelande till agenten"
 }

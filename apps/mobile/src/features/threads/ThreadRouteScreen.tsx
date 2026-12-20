@@ -63,6 +63,7 @@ import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { AppText as Text } from "../../components/ui/AppText";
 import { cn } from "../../lib/cn";
 import { scopedThreadKey } from "../../lib/scopedEntities";
+import { registerThreadSend } from "../files/threadSendRegistry";
 import { useDelayedStatus } from "../../lib/useDelayedStatus";
 import { useStableCallback } from "../../lib/useStableCallback";
 import { connectionRetryLabel } from "./floating-working-status";
@@ -742,6 +743,16 @@ function ThreadRouteContent(
     startSideChat,
     workspaceMissing: missingWorkspace !== null,
   });
+  const sendThreadKey =
+    selectedThread === null
+      ? null
+      : scopedThreadKey(selectedThread.environmentId, selectedThread.id);
+  const sendDraft = composer.onSendMessage;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- lets the file screen above this chat send its shared draft
+  useEffect(() => {
+    if (sendThreadKey === null) return;
+    return registerThreadSend(sendThreadKey, () => void sendDraft());
+  }, [sendThreadKey, sendDraft]);
   const gitState = useSelectedThreadGitState();
   const gitActions = useSelectedThreadGitActions();
   const requests = useSelectedThreadRequests();

@@ -98,7 +98,6 @@ export function FileVersionsBar(props: {
   /** Null shows the file as it is now. */
   readonly shownTurn: number | null;
   readonly shownContents: string | null | undefined;
-  readonly bottomInset: number;
   readonly onShow: (turnCount: number | null) => void;
   readonly onRestored: () => void;
 }) {
@@ -144,10 +143,7 @@ export function FileVersionsBar(props: {
   };
 
   return (
-    <View
-      className="absolute inset-x-3 rounded-[18px] border border-border bg-sheet px-2 py-1.5 shadow-sm"
-      style={{ bottom: props.bottomInset + 8 }}
-    >
+    <View className="rounded-[18px] border border-border bg-sheet px-2 py-1.5 shadow-sm">
       {changedTexts.length > 0 ? (
         <View className="mx-1 mb-1 gap-0.5 rounded-[10px] border-l-[3px] border-success bg-success/10 px-2 py-1">
           {changedTexts.map((text) => (

@@ -13995,5 +13995,6 @@
   "12d8e5e8138b168d": ["v", ["number"], " of ", ["count"]],
   "2002952404189044": "Next version",
   "2b35df378ab68b71": "Could not restore this version",
-  "b840360edbb64d6b": "Restore this version"
+  "b840360edbb64d6b": "Restore this version",
+  "9b5b280dac02d1ec": "Message the agent"
 }

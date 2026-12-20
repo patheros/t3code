@@ -11,6 +11,7 @@ import {
 import { useGT, useMessages } from "gt-react-native";
 import { type ReactNode, useEffect, useId, useMemo, useState } from "react";
 import { Platform, View } from "react-native";
+import { KeyboardStickyView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { useAtomValue } from "@effect/atom-react";
@@ -68,6 +69,7 @@ import { FilePreviewLoading, FilePreviewNotice } from "./FilePreviewFeedback";
 import { FileMarkdownPreview } from "./FileMarkdownPreview";
 import { FileTreeBrowser } from "./FileTreeBrowser";
 import { FileListTabs, RecentFilesList, useFileListTab } from "./RecentFilesList";
+import { FileComposer } from "./FileComposer";
 import { FileVersionsBar, useFileVersionContents, useFileVersions } from "./FileVersionsBar";
 import { useFileTreeEntries } from "./useFileTreeEntries";
 import { preloadWorkspaceFileContents } from "./preload-workspace-file";
@@ -1275,23 +1277,43 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
             onClear={commentSelection.clearSelection}
           />
         ) : null}
-        {threadId !== null && commentSelection.selectedRowIds.length === 0 ? (
-          <FileVersionsBar
-            environmentId={environmentId}
-            threadId={threadId}
-            cwd={cwd}
-            relativePath={relativePath}
-            versions={fileVersions}
-            shownTurn={shownTurn}
-            shownContents={versionContents}
-            bottomInset={insets.bottom}
-            onShow={(turn) => setViewedVersion(turn === null ? null : { path: relativePath, turn })}
-            onRestored={() => {
-              setViewedVersion(null);
-              setFileRefreshCount((count) => count + 1);
-              void fileQuery.refresh();
-            }}
-          />
+        {environmentId !== null &&
+        threadId !== null &&
+        commentSelection.selectedRowIds.length === 0 ? (
+          <KeyboardStickyView
+            pointerEvents="box-none"
+            style={{ position: "absolute", bottom: 0, left: 0, right: 0, top: 0 }}
+            offset={{ closed: 0, opened: insets.bottom - 8 }}
+          >
+            <View
+              pointerEvents="box-none"
+              className="absolute inset-x-3 gap-2"
+              style={{ bottom: insets.bottom + 8 }}
+            >
+              <FileVersionsBar
+                environmentId={environmentId}
+                threadId={threadId}
+                cwd={cwd}
+                relativePath={relativePath}
+                versions={fileVersions}
+                shownTurn={shownTurn}
+                shownContents={versionContents}
+                onShow={(turn) =>
+                  setViewedVersion(turn === null ? null : { path: relativePath, turn })
+                }
+                onRestored={() => {
+                  setViewedVersion(null);
+                  setFileRefreshCount((count) => count + 1);
+                  void fileQuery.refresh();
+                }}
+              />
+              <FileComposer
+                environmentId={environmentId}
+                threadId={threadId}
+                onOpenChat={handleReturnToThread}
+              />
+            </View>
+          </KeyboardStickyView>
         ) : null}
       </ScreenContent>
       <FilePreviewModal
