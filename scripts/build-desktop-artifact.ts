@@ -2900,7 +2900,13 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   const updateChannel = resolveDesktopUpdateChannel(version);
   // Missing publish config infers a GitHub feed from tokens; staging has no repository, so manifest generation would crash.
   buildConfig.publish = null;
-  if (!isDesktopPreviewVersion(version)) {
+  const updateFeedUrl = Option.getOrUndefined(
+    yield* Config.String("T3CODE_DESKTOP_UPDATE_FEED_URL").pipe(Config.option),
+  )?.trim();
+  if (updateFeedUrl) {
+    // A fixed folder of update files (latest.yml and the installer), as forks publish.
+    buildConfig.publish = [{ provider: "generic", url: updateFeedUrl }];
+  } else if (!isDesktopPreviewVersion(version)) {
     const publishConfig = yield* resolveGitHubPublishConfig(updateChannel);
     if (publishConfig) {
       buildConfig.publish = [publishConfig];
