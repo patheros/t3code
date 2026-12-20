@@ -7,7 +7,7 @@ import { useClientSettings } from "../../hooks/useSettings";
 import {
   ReadAloudTableContext,
   readAloudTablePart,
-  tableStartAt,
+  tableRowStart,
 } from "../../speech/readAloudTable";
 import { toastReadAloudError } from "./ReadAloudButton";
 import {
@@ -51,7 +51,7 @@ export function MarkdownTable({ children, ...props }: ComponentProps<"table">) {
   const readAloudSettings = useClientSettings((value) => value.readAloud);
   const readTable = () => {
     const table = containerRef.current?.querySelector("table");
-    const at = table ? tableStartAt(table) : null;
+    const at = table && reply ? tableRowStart(reply.markdown, table, 0) : null;
     if (!reply || at === null) return;
     void readAloudTablePart(reply, readAloudSettings, { at, read: "table" }).then(() =>
       toastReadAloudError(reply.id, gt`Could not read aloud`),

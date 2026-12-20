@@ -26,8 +26,7 @@ import { primaryServerKeybindingsAtom } from "~/state/server";
 import { Button } from "../ui/button";
 import { usePortalContainer } from "../ui/portal-container";
 import { BackgroundThreadContext, HiddenThreadContext } from "./backgroundThread";
-import { tableCellAt } from "../../speech/readAloudTable";
-import type { ReadAloudTablePart } from "@t3tools/shared/read-aloud";
+import { tableCellAt, type TableCell } from "../../speech/readAloudTable";
 
 export function AssistantSelectionToolbar({
   viewport,
@@ -47,7 +46,11 @@ export function AssistantSelectionToolbar({
   readFromHere?: {
     readonly canRead: (messageId: MessageId) => boolean;
     readonly read: (messageId: MessageId, node: Node, offset: number) => void;
-    readonly readTable: (messageId: MessageId, part: ReadAloudTablePart) => void;
+    readonly readTable: (
+      messageId: MessageId,
+      cell: TableCell,
+      read: "table" | "row" | "column",
+    ) => void;
   };
 }) {
   const [selection, setSelection] = useState<{
@@ -249,8 +252,8 @@ export function AssistantSelectionToolbar({
     dismiss();
   };
   const cell = readable ? tableCellAt(selection.sourceAnchor.range.startContainer) : null;
-  const readTable = (part: ReadAloudTablePart) => {
-    readFromHere?.readTable(messageId, part);
+  const readTable = (read: "table" | "row" | "column") => {
+    if (cell) readFromHere?.readTable(messageId, cell, read);
     view.getSelection()?.removeAllRanges();
     dismiss();
   };
@@ -301,30 +304,15 @@ export function AssistantSelectionToolbar({
       ) : null}
       {cell ? (
         <>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            onClick={() => readTable({ at: cell.at, read: "table" })}
-          >
+          <Button type="button" size="sm" variant="ghost" onClick={() => readTable("table")}>
             {gt`Read table`}
           </Button>
           {cell.header ? null : (
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => readTable({ at: cell.at, read: "row" })}
-            >
+            <Button type="button" size="sm" variant="ghost" onClick={() => readTable("row")}>
               {gt`Read row`}
             </Button>
           )}
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            onClick={() => readTable({ at: cell.at, read: "column", column: cell.column })}
-          >
+          <Button type="button" size="sm" variant="ghost" onClick={() => readTable("column")}>
             {gt`Read column`}
           </Button>
         </>

@@ -1,8 +1,7 @@
 import { readAloudController } from "../../speech/readAloud";
 import { setReadAloudRevealer } from "../../speech/readAloudHighlight";
 import { readAloudSourceAt } from "../../speech/readAloudHighlight";
-import { readAloudTablePart } from "../../speech/readAloudTable";
-import type { ReadAloudTablePart } from "@t3tools/shared/read-aloud";
+import { readAloudTablePart, tablePartAt, type TableCell } from "../../speech/readAloudTable";
 import { toastReadAloudError } from "./ReadAloudButton";
 import { T, useGT, useMessages, Var } from "gt-react";
 import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
@@ -805,9 +804,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
                 : readAloudController.start(id, markdown, readAloudSettings, from, true)
             ).then(() => toastReadAloudError(id, gt`Could not read aloud`));
           },
-          readTable: (messageId: string, part: ReadAloudTablePart) => {
+          readTable: (messageId: string, cell: TableCell, read: "table" | "row" | "column") => {
             const markdown = readableText(messageId);
-            if (markdown === null) return;
+            const part = markdown === null ? null : tablePartAt(markdown, cell, read);
+            if (markdown === null || part === null) return;
             const id = `${routeThreadKey}:${messageId}`;
             void readAloudTablePart({ id, markdown }, readAloudSettings, part).then(() =>
               toastReadAloudError(id, gt`Could not read aloud`),
