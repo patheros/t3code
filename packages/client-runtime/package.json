@@ -609,6 +609,10 @@
       "types": "./src/work-log/itemDetail.ts",
       "default": "./src/work-log/itemDetail.ts"
     },
+    "./work-log/mentioned-files": {
+      "types": "./src/work-log/mentionedFiles.ts",
+      "default": "./src/work-log/mentionedFiles.ts"
+    },
     "./work-log/thread-feed": {
       "types": "./src/work-log/threadFeed.ts",
       "default": "./src/work-log/threadFeed.ts"

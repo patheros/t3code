@@ -23160,5 +23160,11 @@
   "0943b1d0503f5133": "Read row",
   "f774358402681320": "Read column",
   "b86b66f3eb6e62bc": "Read table aloud",
-  "8de09bc242a2fdb1": "Other machines"
+  "8de09bc242a2fdb1": "Other machines",
+  "21fb69c78f975e32": "File list",
+  "ac29b0467dc525e8": "Recent",
+  "02662c444962cc78": "All files",
+  "d56209ace73dcb1f": "Files the agent reads or changes in this chat show here.",
+  "eaf8ab7dd440d5c3": "Recent files",
+  "f5bd278da863b020": "Changed in this chat"
 }

@@ -115,6 +115,7 @@ import { DelimitedTablePreview } from "./DelimitedTablePreview";
 import { PreviewImage } from "./PreviewImage";
 import FileBrowserPanel from "./FileBrowserPanel";
 import { FileExplorerPane } from "./FileExplorerPane";
+import { ExplorerTabs } from "./RecentFilesPanel";
 import { FileBreadcrumbs } from "./FileBreadcrumbs";
 import { breadcrumbPathOf, retainedBreadcrumbTrail, trailChildOf } from "./filePath";
 import { ChunkedMarkdown } from "./ChunkedMarkdown";
@@ -2241,42 +2242,50 @@ function FilePreviewPanelContent({
         </div>
         {showExplorer ? (
           <FileExplorerPane resizable={Boolean(previewPath)}>
-            <div
-              className="contents"
-              onClick={focusEditorOnTreeRowClickOrEnter}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") focusEditorOnTreeRowClickOrEnter(event);
-              }}
+            <ExplorerTabs
+              enabled={hostFolderPath === null}
+              threadRef={threadRef}
+              cwd={cwd}
+              selectedPath={relativePath}
+              onOpenFile={onOpenFile}
             >
-              <FileBrowserPanel
-                key={`${environmentId}:${hostFolderPath ?? cwd}`}
-                environmentId={environmentId}
-                cwd={hostFolderPath ?? cwd}
-                projectName={hostFolderPath ?? projectName}
-                hostFolder={hostFolderPath !== null}
-                selectedPath={
-                  hostFolderPath === null
-                    ? relativePath
-                    : trailChildOf(hostFolderPath, breadcrumbTrail ?? hostFolderPath)
-                }
-                selectedPathRevealId={revealRequestId}
-                onOpenFile={onOpenFile}
-                onOpenFilePreview={(path) => {
-                  setRenderMarkdownPreferred(true);
-                  onOpenFile(path);
+              <div
+                className="contents"
+                onClick={focusEditorOnTreeRowClickOrEnter}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") focusEditorOnTreeRowClickOrEnter(event);
                 }}
-                answersPanelFind={!previewPath}
-                workspaceMutationId={workspaceMutationId}
-                {...(previewPath
-                  ? {
-                      onRefreshSelectedFile: () => {
-                        if (!isDocument && !isPdf && !isMedia) file.refresh();
-                        setFileRefreshRevision((value) => value + 1);
-                      },
-                    }
-                  : {})}
-              />
-            </div>
+              >
+                <FileBrowserPanel
+                  key={`${environmentId}:${hostFolderPath ?? cwd}`}
+                  environmentId={environmentId}
+                  cwd={hostFolderPath ?? cwd}
+                  projectName={hostFolderPath ?? projectName}
+                  hostFolder={hostFolderPath !== null}
+                  selectedPath={
+                    hostFolderPath === null
+                      ? relativePath
+                      : trailChildOf(hostFolderPath, breadcrumbTrail ?? hostFolderPath)
+                  }
+                  selectedPathRevealId={revealRequestId}
+                  onOpenFile={onOpenFile}
+                  onOpenFilePreview={(path) => {
+                    setRenderMarkdownPreferred(true);
+                    onOpenFile(path);
+                  }}
+                  answersPanelFind={!previewPath}
+                  workspaceMutationId={workspaceMutationId}
+                  {...(previewPath
+                    ? {
+                        onRefreshSelectedFile: () => {
+                          if (!isDocument && !isPdf && !isMedia) file.refresh();
+                          setFileRefreshRevision((value) => value + 1);
+                        },
+                      }
+                    : {})}
+                />
+              </div>
+            </ExplorerTabs>
           </FileExplorerPane>
         ) : null}
       </div>
