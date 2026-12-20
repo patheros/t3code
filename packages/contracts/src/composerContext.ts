@@ -215,6 +215,8 @@ export const MentionContextRecord = Schema.Struct({
   ...recordBase,
   kind: Schema.Literal("mention"),
   path: Schema.NonEmptyString.check(Schema.isMaxLength(2_048)),
+  /** The user had this file open beside the chat when sending. */
+  open: Schema.optionalKey(Schema.Literal(true)),
 });
 export type MentionContextRecord = typeof MentionContextRecord.Type;
 

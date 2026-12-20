@@ -1,6 +1,10 @@
 import { toServerClock } from "@t3tools/client-runtime/clock";
 import { deriveThreadTitleSeed } from "@t3tools/client-runtime/operations";
-import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
+import {
+  openFileContextRecord,
+  replaceComposerContextReferences,
+  withOpenFileReference,
+} from "@t3tools/shared/composerContextReferences";
 import { msg, plural, part } from "gt-react";
 import { m, type MessageResolver } from "../i18n/messages";
 import {
@@ -1453,6 +1457,8 @@ export interface ComposerSendContents {
   readonly environmentContexts: ReadonlyArray<EnvironmentContextRecord>;
   /** The response the message replies to. `prompt` already leads with its reference. */
   readonly replyTo: ResponseContextRecord | null;
+  /** Workspace-relative path of the file open beside the chat, if any. */
+  readonly openFile?: string | null;
 }
 
 /**
@@ -1473,6 +1479,7 @@ export function snapshotComposerSend(contents: ComposerSendContents) {
         contents.prompt,
       ),
   );
+  const openFile = contents.openFile ? openFileContextRecord(contents.openFile) : null;
   return {
     images,
     files,
@@ -1483,7 +1490,8 @@ export function snapshotComposerSend(contents: ComposerSendContents) {
     threadContexts: [...contents.threadContexts],
     environmentContexts: [...contents.environmentContexts],
     replyTo: contents.replyTo,
-    messageText,
+    openFile,
+    messageText: openFile ? withOpenFileReference(messageText, openFile) : messageText,
     /** What a failed send puts back in the composer: the reply returns above it, not in the text. */
     draftText: contents.replyTo
       ? removeInlineContextReference(messageText, contents.replyTo.contextId).prompt.trimStart()

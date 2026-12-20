@@ -6,6 +6,7 @@ import {
   type ElementContextDetails,
   type EnvironmentId,
   type KnownComposerContextRecord,
+  type MentionContextRecord,
   type ScopedThreadRef,
   type ThreadContextRecord,
 } from "@t3tools/contracts";
@@ -161,6 +162,28 @@ export function formatComposerContextReference(reference: {
   const label = sanitizeComposerContextLabel(reference.label, reference.kind);
   const href = formatComposerContextHref(reference.kind, reference.contextId);
   return `${reference.kind === "image" ? "!" : ""}[${label}](${href})`;
+}
+
+/** The file the user had open beside the chat when sending. One record per path. */
+export function openFileContextRecord(path: string): MentionContextRecord {
+  const name = path.split(/[\\/]/).findLast((part) => part.length > 0) ?? path;
+  return {
+    version: 1,
+    kind: "mention",
+    contextId: toKindScopedComposerContextId("mention", `open:${path}`),
+    label: sanitizeComposerContextLabel(name, "mention"),
+    path,
+    open: true,
+  };
+}
+
+/** Adds the open file's chip at the end, unless the text already has it. */
+export function withOpenFileReference(text: string, record: MentionContextRecord): string {
+  if (collectComposerContextReferences(text).some((ref) => ref.contextId === record.contextId)) {
+    return text;
+  }
+  const reference = formatComposerContextReference(record);
+  return text.trim().length === 0 ? reference : `${text}\n\n${reference}`;
 }
 
 export interface ComposerContextReferenceOccurrence {
@@ -419,7 +442,12 @@ function formatComposerContextProviderPayload(record: KnownComposerContextRecord
       return lines.join("\n");
     }
     case "mention":
-      return `path: ${record.path}`;
+      return record.open
+        ? [
+            `path: ${record.path}`,
+            "The user sent this message from this file, open beside the chat. Make the changes they ask for in this file. They see your edits there, so keep your chat reply to a line or two.",
+          ].join("\n")
+        : `path: ${record.path}`;
     case "skill":
       return `name: ${record.name}`;
     case "thread":

@@ -1,5 +1,9 @@
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import { collectComposerContextReferences } from "@t3tools/shared/composerContextReferences";
+import {
+  collectComposerContextReferences,
+  formatComposerContextReference,
+  openFileContextRecord,
+} from "@t3tools/shared/composerContextReferences";
 import { useGT } from "gt-react-native";
 import { useRef, useState } from "react";
 import { View } from "react-native";
@@ -7,7 +11,12 @@ import { View } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "../../components/ui/AppText";
 import { IconButton } from "../../components/ui/IconButton";
 import { scopedThreadKey } from "../../lib/scopedEntities";
-import { appendComposerDraftText, useComposerDraft } from "../../state/use-composer-drafts";
+import {
+  appendComposerDraftText,
+  getComposerDraftSnapshot,
+  insertComposerDraftContext,
+  useComposerDraft,
+} from "../../state/use-composer-drafts";
 import { useSelectedThreadVisibleTurnItems } from "../../state/use-thread-detail";
 import { threadSend } from "./threadSendRegistry";
 
@@ -36,6 +45,8 @@ function latestReply(items: ReturnType<typeof useSelectedThreadVisibleTurnItems>
 export function FileComposer(props: {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
+  /** Workspace-relative path of the open file. */
+  readonly relativePath: string;
   readonly onOpenChat: () => void;
 }) {
   const gt = useGT();
@@ -60,6 +71,21 @@ export function FileComposer(props: {
   };
   const send = () => {
     keepInDraft();
+    // The chip tells the agent which file the user is looking at; see openFileContextRecord.
+    const record = openFileContextRecord(props.relativePath);
+    const current = getComposerDraftSnapshot(threadKey).text;
+    if (
+      !collectComposerContextReferences(current).some((ref) => ref.contextId === record.contextId)
+    ) {
+      insertComposerDraftContext(
+        threadKey,
+        {
+          text: formatComposerContextReference(record),
+          context: { version: 1, records: [record] },
+        },
+        { text: current, start: current.length, end: current.length },
+      );
+    }
     const sendDraft = threadSend(threadKey);
     if (sendDraft) sendDraft();
     else props.onOpenChat();

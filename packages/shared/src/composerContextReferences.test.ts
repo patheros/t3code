@@ -13,6 +13,7 @@ import {
   collectComposerContextReferences,
   formatComposerContextHref,
   isImageReferencesOnly,
+  openFileContextRecord,
   parseComposerContextHref,
   projectComposerContextForProvider,
   restoreAttachmentOnlyBootstrapPrompt,
@@ -22,6 +23,7 @@ import {
   threadContextsOutsideEnvironment,
   threadLinkContextReferences,
   toComposerContextId,
+  withOpenFileReference,
 } from "./composerContextReferences.ts";
 
 const ctx = (value: string) => value as ComposerContextId;
@@ -107,6 +109,15 @@ describe("attachment-only bootstrap prompts", () => {
 });
 
 describe("provider projection", () => {
+  it("tells the agent which file was open, once", () => {
+    const record = openFileContextRecord("docs/plan.md");
+    const text = withOpenFileReference(withOpenFileReference("Tighten this", record), record);
+    expect(collectComposerContextReferences(text)).toHaveLength(1);
+    const projected = projectComposerContextForProvider({ text, records: [record] });
+    expect(projected).toContain("path: docs/plan.md");
+    expect(projected).toContain("open beside the chat");
+  });
+
   const terminal: ComposerContextRecord = {
     version: 1,
     contextId: ctx("ctx_t"),

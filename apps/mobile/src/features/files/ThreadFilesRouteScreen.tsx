@@ -1310,6 +1310,7 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
               <FileComposer
                 environmentId={environmentId}
                 threadId={threadId}
+                relativePath={relativePath}
                 onOpenChat={handleReturnToThread}
               />
             </View>
