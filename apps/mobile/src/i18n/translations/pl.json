@@ -15311,5 +15311,11 @@
   "ac29b0467dc525e8": "Ostatnie",
   "02662c444962cc78": "Wszystkie pliki",
   "d56209ace73dcb1f": "Tu pojawiają się pliki, które agent czyta lub zmienia w tym czacie.",
-  "f5bd278da863b020": "Zmieniono w tym czacie"
+  "f5bd278da863b020": "Zmieniono w tym czacie",
+  "5dab0c42dd3a2389": "Poprzednia wersja",
+  "fa8b82a342f63f95": "Bieżąca",
+  "12d8e5e8138b168d": ["v", ["number"], " z ", ["count"]],
+  "2002952404189044": "Następna wersja",
+  "2b35df378ab68b71": "Nie udało się przywrócić tej wersji",
+  "b840360edbb64d6b": "Przywróć tę wersję"
 }

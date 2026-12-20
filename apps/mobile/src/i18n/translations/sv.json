@@ -14049,5 +14049,11 @@
   "ac29b0467dc525e8": "Senaste",
   "02662c444962cc78": "Alla filer",
   "d56209ace73dcb1f": "Filer som agenten läser eller ändrar i den här chatten visas här.",
-  "f5bd278da863b020": "Ändrad i den här chatten"
+  "f5bd278da863b020": "Ändrad i den här chatten",
+  "5dab0c42dd3a2389": "Föregående version",
+  "fa8b82a342f63f95": "Aktuell",
+  "12d8e5e8138b168d": ["v", ["number"], " av ", ["count"]],
+  "2002952404189044": "Nästa version",
+  "2b35df378ab68b71": "Det gick inte att återställa den här versionen",
+  "b840360edbb64d6b": "Återställ den här versionen"
 }

@@ -13989,5 +13989,11 @@
   "ac29b0467dc525e8": "Recent",
   "02662c444962cc78": "All files",
   "d56209ace73dcb1f": "Files the agent reads or changes in this chat show here.",
-  "f5bd278da863b020": "Changed in this chat"
+  "f5bd278da863b020": "Changed in this chat",
+  "5dab0c42dd3a2389": "Previous version",
+  "fa8b82a342f63f95": "Current",
+  "12d8e5e8138b168d": ["v", ["number"], " of ", ["count"]],
+  "2002952404189044": "Next version",
+  "2b35df378ab68b71": "Could not restore this version",
+  "b840360edbb64d6b": "Restore this version"
 }

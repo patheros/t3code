@@ -14175,5 +14175,11 @@
   "ac29b0467dc525e8": "Recentes",
   "02662c444962cc78": "Todos os arquivos",
   "d56209ace73dcb1f": "Os arquivos que o agente lê ou altera neste chat aparecem aqui.",
-  "f5bd278da863b020": "Alterado neste chat"
+  "f5bd278da863b020": "Alterado neste chat",
+  "5dab0c42dd3a2389": "Versão anterior",
+  "fa8b82a342f63f95": "Atual",
+  "12d8e5e8138b168d": ["v", ["number"], " de ", ["count"]],
+  "2002952404189044": "Próxima versão",
+  "2b35df378ab68b71": "Não foi possível restaurar esta versão",
+  "b840360edbb64d6b": "Restaurar esta versão"
 }

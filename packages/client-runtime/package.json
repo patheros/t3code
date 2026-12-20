@@ -609,6 +609,10 @@
       "types": "./src/work-log/itemDetail.ts",
       "default": "./src/work-log/itemDetail.ts"
     },
+    "./file-turn-change": {
+      "types": "./src/fileTurnChange.ts",
+      "default": "./src/fileTurnChange.ts"
+    },
     "./work-log/mentioned-files": {
       "types": "./src/work-log/mentionedFiles.ts",
       "default": "./src/work-log/mentionedFiles.ts"

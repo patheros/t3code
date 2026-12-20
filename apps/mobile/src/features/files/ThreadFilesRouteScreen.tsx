@@ -68,6 +68,7 @@ import { FilePreviewLoading, FilePreviewNotice } from "./FilePreviewFeedback";
 import { FileMarkdownPreview } from "./FileMarkdownPreview";
 import { FileTreeBrowser } from "./FileTreeBrowser";
 import { FileListTabs, RecentFilesList, useFileListTab } from "./RecentFilesList";
+import { FileVersionsBar, useFileVersionContents, useFileVersions } from "./FileVersionsBar";
 import { useFileTreeEntries } from "./useFileTreeEntries";
 import { preloadWorkspaceFileContents } from "./preload-workspace-file";
 import { buildNativeSourceCommentData } from "./nativeSourceFileAdapter";
@@ -825,7 +826,22 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
     !AsyncResult.isFailure(decodedTextResult) &&
     !AsyncResult.isFailure(decodedTextUrlResult);
   // Until the full text arrives, the 1 MB preview shows with its partial-file notice.
-  const fileContents = fullText ?? fileData?.contents ?? decodedText?.text ?? null;
+  const currentFileContents = fullText ?? fileData?.contents ?? decodedText?.text ?? null;
+  const fileVersions = useFileVersions(environmentId, threadId, relativePath);
+  const [viewedVersion, setViewedVersion] = useState<{ path: string; turn: number } | null>(null);
+  const shownTurn =
+    viewedVersion !== null &&
+    viewedVersion.path === relativePath &&
+    fileVersions.some((version) => version.checkpointTurnCount === viewedVersion.turn)
+      ? viewedVersion.turn
+      : null;
+  const versionContents = useFileVersionContents({
+    environmentId,
+    threadId,
+    relativePath,
+    turnCount: shownTurn,
+  });
+  const fileContents = shownTurn === null ? currentFileContents : (versionContents ?? null);
   const fileTruncated =
     (fileData?.truncated === true && fullText === null) || decodedText?.truncated === true;
   const mediaSource: MediaActionsSource | undefined =
@@ -883,6 +899,7 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
     }
   });
   const canQuoteLines =
+    shownTurn === null &&
     threadId !== null &&
     resolvedActiveMode === "source" &&
     relativePath !== null &&
@@ -1223,7 +1240,7 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
       />
       <ScreenContent>
         <FileContent
-          key={previewKey}
+          key={`${previewKey}:${shownTurn ?? "current"}`}
           activeMode={resolvedActiveMode}
           cwd={cwd}
           environmentId={environmentId}
@@ -1256,6 +1273,24 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
             bottomInset={insets.bottom}
             action={commentSelection.selectionAction}
             onClear={commentSelection.clearSelection}
+          />
+        ) : null}
+        {threadId !== null && commentSelection.selectedRowIds.length === 0 ? (
+          <FileVersionsBar
+            environmentId={environmentId}
+            threadId={threadId}
+            cwd={cwd}
+            relativePath={relativePath}
+            versions={fileVersions}
+            shownTurn={shownTurn}
+            shownContents={versionContents}
+            bottomInset={insets.bottom}
+            onShow={(turn) => setViewedVersion(turn === null ? null : { path: relativePath, turn })}
+            onRestored={() => {
+              setViewedVersion(null);
+              setFileRefreshCount((count) => count + 1);
+              void fileQuery.refresh();
+            }}
           />
         ) : null}
       </ScreenContent>

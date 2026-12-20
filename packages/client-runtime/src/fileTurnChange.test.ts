@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { patchAddedLines } from "./lastChange";
+import { patchAddedLines } from "./fileTurnChange.ts";
 
 describe("patchAddedLines", () => {
   it("numbers one file's added lines in the new file", () => {
