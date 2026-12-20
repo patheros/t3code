@@ -14191,5 +14191,9 @@
   "9c01e0540ee9fab2": "Otras máquinas",
   "c5fba1136b3c2770": "Leer tabla",
   "0943b1d0503f5133": "Leer fila",
-  "f774358402681320": "Leer columna"
+  "f774358402681320": "Leer columna",
+  "ac29b0467dc525e8": "Recientes",
+  "02662c444962cc78": "Todos los archivos",
+  "d56209ace73dcb1f": "Aquí aparecen los archivos que el agente lee o cambia en este chat.",
+  "f5bd278da863b020": "Cambiado en este chat"
 }

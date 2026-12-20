@@ -143,6 +143,8 @@ export interface Preferences {
   readonly sharedSlotTab?: "pullRequests" | "issues";
   readonly pullRequestHideTestFiles?: boolean;
   readonly pullRequestHideViewedFiles?: boolean;
+  /** The thread files screen reopens on the tab used last. */
+  readonly fileListTab?: "recent" | "all";
   /** Which hidden-by-default PR activity is shown: bot comments and resolved or dismissed ones. */
   readonly pullRequestActivityVisibility?: PullRequestActivityVisibility;
   readonly pullRequestMergeMethod?: PullRequestMergeMethod;
@@ -262,6 +264,7 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     sharedSlotTab?: "pullRequests" | "issues";
     pullRequestHideTestFiles?: boolean;
     pullRequestHideViewedFiles?: boolean;
+    fileListTab?: "recent" | "all";
     pullRequestActivityVisibility?: PullRequestActivityVisibility;
     pullRequestMergeMethod?: PullRequestMergeMethod;
     liveActivitiesEnabled?: boolean;
@@ -340,6 +343,10 @@ function sanitizePreferences(parsed: Preferences): Preferences {
 
   if (typeof parsed.pullRequestHideViewedFiles === "boolean") {
     preferences.pullRequestHideViewedFiles = parsed.pullRequestHideViewedFiles;
+  }
+
+  if (parsed.fileListTab === "recent" || parsed.fileListTab === "all") {
+    preferences.fileListTab = parsed.fileListTab;
   }
 
   if (isPullRequestActivityVisibility(parsed.pullRequestActivityVisibility)) {

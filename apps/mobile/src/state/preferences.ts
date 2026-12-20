@@ -127,6 +127,10 @@ export const markdownFilesRenderedAtom = Atom.make((get): boolean => {
   const preferences = get(mobilePreferencesAtom);
   return AsyncResult.isSuccess(preferences) && preferences.value.markdownFilesRendered === true;
 });
+export const fileListTabAtom = Atom.make((get): "recent" | "all" => {
+  const preferences = get(mobilePreferencesAtom);
+  return (AsyncResult.isSuccess(preferences) && preferences.value.fileListTab) || "all";
+});
 export const usageLimitsShowUsedAtom = Atom.make((get): boolean | null => {
   const preferences = get(mobilePreferencesAtom);
   if (!AsyncResult.isSuccess(preferences) || preferences.waiting) return null;

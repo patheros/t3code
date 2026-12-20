@@ -13985,5 +13985,9 @@
   "9c01e0540ee9fab2": "Other machines",
   "c5fba1136b3c2770": "Read table",
   "0943b1d0503f5133": "Read row",
-  "f774358402681320": "Read column"
+  "f774358402681320": "Read column",
+  "ac29b0467dc525e8": "Recent",
+  "02662c444962cc78": "All files",
+  "d56209ace73dcb1f": "Files the agent reads or changes in this chat show here.",
+  "f5bd278da863b020": "Changed in this chat"
 }
