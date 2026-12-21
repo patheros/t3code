@@ -32,7 +32,10 @@ import {
 } from "./AssistantCitationChip";
 import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "../ui/popover";
 import { cn } from "~/lib/utils";
-import { isFileQuoteReviewComment } from "@t3tools/shared/reviewCommentFormat";
+import {
+  isFileQuoteReviewComment,
+  isFileReviewSectionId,
+} from "@t3tools/shared/reviewCommentFormat";
 import { MessageCircleIcon, MousePointerClickIcon, PaintbrushIcon } from "lucide-react";
 import type { ComposerContextId, KnownComposerContextRecord } from "@t3tools/contracts";
 import { buildExpandedImagePreview } from "./ExpandedImagePreview";
@@ -89,6 +92,57 @@ function FileQuoteCard(props: {
   const language = getFiletypeFromFileName(props.record.filePath);
   const { lines, code } = fileQuotePreview(props.record);
   const plain = lines.map((line) => <span key={line.number}>{line.text}</span>);
+  const { threadRef } = use(TimelineRowCtx);
+  // A plain quote from an open file has nothing more to show, so one click opens the file.
+  const fileThreadRef =
+    threadRef && isFileReviewSectionId(props.record.sectionId) && props.record.text.length === 0
+      ? threadRef
+      : null;
+  const content = (
+    <>
+      <CitationCardTitle>{props.label}</CitationCardTitle>
+      <span
+        dir="ltr"
+        className={cn(fileToolResultGridClassName, "mt-0.5 text-left font-mono text-xs")}
+      >
+        <span
+          aria-hidden
+          className={cn(fileToolResultLineNumberClassName, "whitespace-pre opacity-80")}
+        >
+          {lines.map((line) => line.number).join("\n")}
+        </span>
+        <span className="min-w-0 opacity-90 saturate-65 *:block *:min-h-lh *:truncate *:whitespace-pre">
+          {code && language !== "text" ? (
+            <RenderErrorBoundary fallback={plain} resetKeys={[code, language, theme]}>
+              <Suspense fallback={plain}>
+                <HighlightedTokens code={code} language={language} theme={theme} />
+              </Suspense>
+            </RenderErrorBoundary>
+          ) : (
+            plain
+          )}
+        </span>
+      </span>
+    </>
+  );
+
+  if (fileThreadRef) {
+    return (
+      <button
+        type="button"
+        aria-label={gt`${{ label: props.title }}. Open file`}
+        data-markdown-copy={props.copyMarkdown}
+        className={cn(citationCardClassName, "w-full cursor-pointer")}
+        onClick={() =>
+          useRightPanelStore
+            .getState()
+            .openFile(fileThreadRef, props.record.filePath, props.record.startIndex + 1)
+        }
+      >
+        {content}
+      </button>
+    );
+  }
 
   return (
     <Popover>
@@ -101,29 +155,7 @@ function FileQuoteCard(props: {
           <button type="button" className={cn(citationCardClassName, "w-full cursor-pointer")} />
         }
       >
-        <CitationCardTitle>{props.label}</CitationCardTitle>
-        <span
-          dir="ltr"
-          className={cn(fileToolResultGridClassName, "mt-0.5 text-left font-mono text-xs")}
-        >
-          <span
-            aria-hidden
-            className={cn(fileToolResultLineNumberClassName, "whitespace-pre opacity-80")}
-          >
-            {lines.map((line) => line.number).join("\n")}
-          </span>
-          <span className="min-w-0 opacity-90 saturate-65 *:block *:min-h-lh *:truncate *:whitespace-pre">
-            {code && language !== "text" ? (
-              <RenderErrorBoundary fallback={plain} resetKeys={[code, language, theme]}>
-                <Suspense fallback={plain}>
-                  <HighlightedTokens code={code} language={language} theme={theme} />
-                </Suspense>
-              </RenderErrorBoundary>
-            ) : (
-              plain
-            )}
-          </span>
-        </span>
+        {content}
       </PopoverTrigger>
       <PopoverPopup side="top" width="lg" padding="compact">
         <PopoverTitle className="sr-only">{props.title}</PopoverTitle>
