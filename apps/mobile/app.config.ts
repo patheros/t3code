@@ -257,7 +257,8 @@ const config: ExpoConfig = {
   icon: variant.assets.appIcon,
   userInterfaceStyle: "automatic",
   updates: {
-    enabled: repoEnv.T3CODE_MOBILE_UPDATES_ENABLED !== "0",
+    // Fork builds update from their own GitHub releases (src/features/updates/fork-updates.ts).
+    enabled: APP_VARIANT !== "fork" && repoEnv.T3CODE_MOBILE_UPDATES_ENABLED !== "0",
     url: "https://u.expo.dev/d763fcb8-d37c-41ea-a773-b54a0ab4a454",
     checkAutomatically: "ON_LOAD",
     fallbackToCacheTimeout: 0,
@@ -329,6 +330,9 @@ const config: ExpoConfig = {
     predictiveBackGestureEnabled: true,
     // expo-sensors declares this for its pedometer, which the app does not use.
     blockedPermissions: ["android.permission.ACTIVITY_RECOGNITION"],
+    ...(APP_VARIANT === "fork"
+      ? { permissions: ["android.permission.REQUEST_INSTALL_PACKAGES"] }
+      : {}),
     intentFilters: [
       {
         action: "VIEW",
@@ -492,6 +496,7 @@ const config: ExpoConfig = {
   ],
   extra: {
     appVariant: APP_VARIANT,
+    forkReleasesRepo: APP_VARIANT === "fork" ? "patheros/t3code" : undefined,
     iosPersonalTeamBuild: isIosPersonalTeamBuild,
     relay: {
       url: repoEnv.T3CODE_RELAY_URL ?? null,

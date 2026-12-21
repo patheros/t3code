@@ -14248,5 +14248,10 @@
   "8da2cb2319c96a81": "Abandonner",
   "626d64574025a084": "Impossible d’enregistrer le fichier",
   "f63fb71a692af97e": "Contenu du fichier",
-  "9e7815bfb6d7af6c": "Modifier"
+  "9e7815bfb6d7af6c": "Modifier",
+  "bc180ba81f137d59": "Mise à jour disponible",
+  "5764b18a578d938f": "Une nouvelle version de T3 Code Fork est disponible sur GitHub. La télécharger et l’installer maintenant ?",
+  "00170ec99e166656": "Installer",
+  "1b13861d87a11059": "Impossible de vérifier sur GitHub si une nouvelle version existe.",
+  "7e1b33229af23313": "Touchez pour rechercher des mises à jour"
 }

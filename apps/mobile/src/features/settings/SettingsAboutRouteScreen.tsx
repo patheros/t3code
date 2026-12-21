@@ -17,6 +17,12 @@ import {
   registerHiddenUpdateTap,
   runAppUpdateCheck,
 } from "../updates/app-updates";
+import {
+  confirmForkInstall,
+  findForkUpdate,
+  forkReleasesRepo,
+  installForkUpdate,
+} from "../updates/fork-updates";
 import { SettingsRow } from "./components/SettingsRow";
 import { SettingsSection } from "./components/SettingsSection";
 import { SettingsScreen } from "./components/SettingsScreen";
@@ -61,7 +67,8 @@ function AppSettingsSection() {
   const build = Application.nativeBuildVersion;
   const versionWithBuild = build ? `${version} (${build})` : version;
   const versionLabel = variantLabel ? `${versionWithBuild} · ${variantLabel}` : versionWithBuild;
-  const updateCheckAvailable = isAppUpdateCheckAvailable();
+  const forkRepo = forkReleasesRepo();
+  const updateCheckAvailable = forkRepo !== null || isAppUpdateCheckAvailable();
   const busy =
     updateState === "checking" || updateState === "downloading" || updateState === "restarting";
 
@@ -84,7 +91,36 @@ function AppSettingsSection() {
     updateInFlight.current = false;
   }
 
+  async function checkForkUpdate(repo: string) {
+    if (updateInFlight.current) return;
+    updateInFlight.current = true;
+    setCheckState({ state: "checking", settledUntil: null });
+    const found = await settlePromise(() => findForkUpdate(repo));
+    if (found._tag === "Failure") {
+      setCheckState({ state: "idle", settledUntil: null });
+      Dialog.alert(gt`Update failed`, gt`Could not check GitHub for a new build.`);
+    } else if (!found.value) {
+      setCheckState({ state: "current", settledUntil: Date.now() + 3000 });
+    } else {
+      setCheckState({ state: "idle", settledUntil: null });
+      const release = found.value;
+      if (await confirmForkInstall()) {
+        setCheckState({ state: "downloading", settledUntil: null });
+        const installed = await settlePromise(() => installForkUpdate(release));
+        setCheckState({ state: "idle", settledUntil: null });
+        if (installed._tag === "Failure") {
+          Dialog.alert(gt`Update failed`, gt`Could not download the update.`);
+        }
+      }
+    }
+    updateInFlight.current = false;
+  }
+
   function handleVersionPress() {
+    if (forkRepo) {
+      void checkForkUpdate(forkRepo);
+      return;
+    }
     if (!updateCheckAvailable || updateInFlight.current) return;
     const tap = registerHiddenUpdateTap(hiddenUpdateTapCount.current);
     hiddenUpdateTapCount.current = tap.nextCount;
@@ -104,7 +140,9 @@ function AppSettingsSection() {
             ? gt`Restarting…`
             : updateState === "current"
               ? gt`Up to date`
-              : null;
+              : forkRepo
+                ? gt`Tap to check for updates`
+                : null;
 
   const versionRow = (
     <View className="flex-row items-center gap-4 p-4">

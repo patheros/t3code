@@ -14001,5 +14001,10 @@
   "8da2cb2319c96a81": "Discard",
   "626d64574025a084": "Could not save the file",
   "f63fb71a692af97e": "File contents",
-  "9e7815bfb6d7af6c": "Edit"
+  "9e7815bfb6d7af6c": "Edit",
+  "bc180ba81f137d59": "Update available",
+  "5764b18a578d938f": "A new T3 Code Fork build is on GitHub. Download and install it now?",
+  "00170ec99e166656": "Install",
+  "1b13861d87a11059": "Could not check GitHub for a new build.",
+  "7e1b33229af23313": "Tap to check for updates"
 }

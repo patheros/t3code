@@ -639,7 +639,7 @@ importers:
     dependencies:
       '@clerk/expo':
         specifier: 4.18.1
-        version: 4.18.1(d80bb5afdbb268a5325f559c21954ef6)
+        version: 4.18.1(de1ef18f7e6c989e925decccbce4c704)
       '@clerk/expo-native-components':
         specifier: 1.0.0
         version: 1.0.0(patch_hash=7a808b92da8460750b85818552e13be3fb73d111691c7db76965970351e124e4)(12503aa6a87574a36af5c410483c6fdb)
@@ -790,6 +790,9 @@ importers:
       expo-image-picker:
         specifier: ~58.0.10
         version: 58.0.10(861052346dfdd1a6f487b21362f64eab)
+      expo-intent-launcher:
+        specifier: ~58.0.3
+        version: 58.0.3(861052346dfdd1a6f487b21362f64eab)
       expo-keep-awake:
         specifier: ~58.0.4
         version: 58.0.4(12503aa6a87574a36af5c410483c6fdb)
@@ -10794,6 +10797,11 @@ packages:
       react-native-web:
         optional: true
 
+  expo-intent-launcher@58.0.3:
+    resolution: {integrity: sha512-m+InwjvC5z9mAEqNhOmen5TkAFU6vqGdr+CSL9XSQmEpT1YfanJsHg9mc8P5g5mCepKk39If7v9vz8v9iekrsg==}
+    peerDependencies:
+      expo: '*'
+
   expo-json-utils@58.0.1:
     resolution: {integrity: sha512-jNHNElOUPz2/vW3CbDKRn6tTF6eE9wwVbh/Isnqp5c/CdTcONzFVR3YHN3WQ05PnkmieyEqVfeOusOd1X9FDtQ==}
 
@@ -16152,7 +16160,7 @@ snapshots:
       - react-native-webview
       - react-native-worklets
 
-  '@clerk/expo@4.18.1(d80bb5afdbb268a5325f559c21954ef6)':
+  '@clerk/expo@4.18.1(de1ef18f7e6c989e925decccbce4c704)':
     dependencies:
       '@clerk/clerk-js': 6.50.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@clerk/react': 6.20.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -16168,6 +16176,7 @@ snapshots:
       expo-auth-session: 58.0.19(a401faf132b2fb4e7c6444596cf5bc03)
       expo-constants: 58.0.16(295eb3a88785ced637964e88999aa005)
       expo-crypto: 58.0.8(861052346dfdd1a6f487b21362f64eab)
+      expo-intent-launcher: 58.0.3(861052346dfdd1a6f487b21362f64eab)
       expo-secure-store: 58.0.3(861052346dfdd1a6f487b21362f64eab)
       expo-web-browser: 58.1.0(861052346dfdd1a6f487b21362f64eab)
       react-dom: 19.3.0(react@19.3.0)
@@ -22709,6 +22718,19 @@ snapshots:
       - '@expo/log-box'
       - '@expo/metro-runtime'
       - expo-widgets
+      - react-native-webview
+      - react-native-worklets
+
+  expo-intent-launcher@58.0.3(861052346dfdd1a6f487b21362f64eab):
+    dependencies:
+      expo: 58.0.26(21442c6c0c06fd7f99a2e39b76bd3d1b)
+    transitivePeerDependencies:
+      - '@babel/core'
+      - '@expo/dom-webview'
+      - '@expo/log-box'
+      - '@expo/metro-runtime'
+      - expo-widgets
+      - react-native
       - react-native-webview
       - react-native-worklets
 
