@@ -1200,3 +1200,28 @@ export function absoluteFilePathMatches(text: string): Array<{ index: number; pa
 
 // A drive path that has not reached whitespace yet: `C:`, `C:\Users\me`, `C:/work`.
 export const UNFINISHED_DRIVE_PATH = /(?:^|\W)[A-Za-z]:(?:[\\/]\S*)?$/;
+
+// `[name](C:\My Files\a.pdf)`: CommonMark ends a bare destination at the first space, so a path
+// with spaces must be written `<...>`. Agents often skip that; these spans read as links anyway.
+const SPACED_PATH_LINK =
+  /(!?)\[([^[\]\n]+)\]\(((?:[A-Za-z]:[\\/]|\\\\[^\\\s]|~[\\/]|\/(?:Users|home|tmp|mnt|Volumes|workspaces?)\/)[^()<>"\n]*? [^()<>"\n]*?)\)/g;
+
+/** Link or image syntax whose absolute-path destination holds a space, as written in text. */
+export function spacedPathLinkMatches(text: string): Array<{
+  readonly index: number;
+  readonly length: number;
+  readonly image: boolean;
+  readonly label: string;
+  readonly path: string;
+  readonly pathIndex: number;
+}> {
+  if (!text.includes("](")) return [];
+  return [...text.matchAll(SPACED_PATH_LINK)].map((match) => ({
+    index: match.index,
+    length: match[0].length,
+    image: match[1] === "!",
+    label: match[2]!,
+    path: match[3]!,
+    pathIndex: match.index + match[1]!.length + match[2]!.length + 3,
+  }));
+}

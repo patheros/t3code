@@ -11,6 +11,7 @@ import {
   absoluteFilePathMatches,
   inlineCodeFilePathCandidate,
   parseMarkdownFileLink,
+  spacedPathLinkMatches,
 } from "@t3tools/shared/markdownLinks";
 import { isWindowsAbsolutePath } from "@t3tools/shared/path";
 import { hasRightToLeftLetter, textDirection } from "@t3tools/shared/textDirection";
@@ -601,9 +602,51 @@ function markdownWithImageParagraphs(markdown: string): string {
   );
 }
 
+/**
+ * Wraps `[name](C:\My Files\a.pdf)` as `[name](<C:\My Files\a.pdf>)`. CommonMark ends a bare
+ * destination at the first space, so agents' unwrapped paths with spaces stay raw text; web
+ * links the same spans (spacedPathLinkMatches).
+ */
+function markdownWithSpacedPathDestinations(markdown: string): string {
+  if (spacedPathLinkMatches(markdown).length === 0) return markdown;
+  const [, source] = splitLeadingBom(markdown);
+  const edits: MarkdownEdit[] = [];
+  const visit = (node: MarkdownNode) => {
+    const inlineBlock =
+      node.type === "paragraph" || node.type === "heading" || node.type === "tableCell";
+    const start = node.position?.start.offset;
+    const end = node.position?.end.offset;
+    if (!inlineBlock || start === undefined || end === undefined) {
+      if ("children" in node) node.children.forEach(visit);
+      return;
+    }
+    // Code spans and real links keep their text.
+    const kept = node.children.flatMap((child) =>
+      child.type === "text" || child.position?.start.offset === undefined
+        ? []
+        : [[child.position.start.offset, child.position.end.offset!] as const],
+    );
+    for (const match of spacedPathLinkMatches(source.slice(start, end))) {
+      const from = start + match.index;
+      const to = from + match.length;
+      if (kept.some(([a, b]) => a < to && from < b)) continue;
+      const pathStart = start + match.pathIndex;
+      edits.push({
+        start: pathStart,
+        end: pathStart + match.path.length,
+        content: `<${match.path}>`,
+      });
+    }
+  };
+  visit(parse(markdown));
+  return applyMarkdownEdits(markdown, edits);
+}
+
 // HTML wrappers can expose Markdown that wasn't in the first AST, so normalize them first.
 function normalizedMarkdown(markdown: string): string {
-  return markdownWithWindowsPathDestinations(markdownWithHtml(markdown));
+  return markdownWithWindowsPathDestinations(
+    markdownWithSpacedPathDestinations(markdownWithHtml(markdown)),
+  );
 }
 
 const autolinkParser = unified()

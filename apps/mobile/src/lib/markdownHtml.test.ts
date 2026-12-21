@@ -260,6 +260,26 @@ describe("Windows paths in native Markdown", () => {
       htmlLeadingNewlineAmp,
     ]);
   });
+
+  it("links unwrapped path destinations that contain spaces, but not inside code", async () => {
+    const image = String.raw`C:\Projects\Slime\Slime Recipe.png`;
+    const pdf = String.raw`C:\Projects\Slime\Slime Recipe.pdf`;
+    const markdown = [
+      `![Slime Recipe](${image})`,
+      `- [Slime Recipe.pdf](${pdf})`,
+      "- `[code](C:\\a b\\c.md)`",
+    ].join("\n\n");
+    const native = await parseMarkdown(
+      markdownForNativeRendering(markdown, ENRICHED_INLINE_FILE_LINK_REGEX),
+    );
+    const urls: string[] = [];
+    const collect = (node: { attributes?: { url?: string }; children?: unknown[] }) => {
+      if (node.attributes?.url) urls.push(node.attributes.url);
+      node.children?.forEach((child) => collect(child as typeof node));
+    };
+    collect(native);
+    expect(urls).toEqual([image, pdf]);
+  });
 });
 
 it("keeps backslashes in drive paths in mobile Markdown prose", () => {

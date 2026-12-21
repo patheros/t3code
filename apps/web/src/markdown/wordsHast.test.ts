@@ -64,6 +64,10 @@ const CASES: ReadonlyArray<readonly [markdown: string, html: string]> = [
     '<p dir="ltr"><a href="file:///C:/work/a.ts">file</a> and C:\\Users\\me\\.t3\\shot.png and *kept*</p>',
   ],
   [
+    "[Slime Recipe.pdf](C:\\Projects\\Slime\\Slime Recipe.pdf) and `[x](C:\\a b\\c.md)`",
+    '<p dir="ltr"><a href="file:///C:/Projects/Slime/Slime%20Recipe.pdf">Slime Recipe.pdf</a> and <code data-inline-code="" dir="ltr">[x](C:\\a b\\c.md)</code></p>',
+  ],
+  [
     '```ts title="a.ts"\nconst a = 1;\n```',
     '<pre><code class="language-ts" data-code-meta="title=&#x22;a.ts&#x22;">const a = 1;\n</code></pre>',
   ],

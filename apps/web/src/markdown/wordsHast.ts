@@ -14,7 +14,7 @@ import { expandGithubEmojiAliases } from "@t3tools/client-runtime/pull-request-m
 import { resolveChangeRequestMediaUrl } from "@t3tools/client-runtime/pull-request-references";
 import { expandIndentedCodeTabs } from "@t3tools/shared/markdownListIndentation";
 import { GITHUB_ALERT_MARKER } from "@t3tools/shared/markdownGithubAlerts";
-import { absoluteFilePathMatches } from "@t3tools/shared/markdownLinks";
+import { absoluteFilePathMatches, spacedPathLinkMatches } from "@t3tools/shared/markdownLinks";
 import {
   rehypeNormalizeLocalFileLinks,
   rehypePreserveImageSourceMeta,
@@ -762,9 +762,14 @@ const link = (href: string, label: string, properties: Element["properties"] = {
   children: [{ type: "text", value: label }],
 });
 
-/** Links in text: absolute file paths (remarkLinkAbsoluteFilePaths), then a change request's references. */
-function linkText(value: string, walk: Walk): ElementContent[] | null {
-  let parts: ElementContent[] = [];
+/** A path destination as the parser would have written it: Windows paths as file URLs. */
+const pathHref = (path: string) => {
+  const drive = windowsPath(path);
+  return drive ? normalizeUri(`file:///${drive.replaceAll("\\", "/")}`) : normalizeUri(path);
+};
+
+/** Absolute file paths in prose (remarkLinkAbsoluteFilePaths). */
+function linkPaths(value: string, parts: ElementContent[]) {
   let offset = 0;
   for (const { index, path } of absoluteFilePathMatches(value)) {
     if (index > offset) parts.push({ type: "text", value: value.slice(offset, index) });
@@ -772,6 +777,33 @@ function linkText(value: string, walk: Walk): ElementContent[] | null {
     offset = index + path.length;
   }
   if (offset < value.length) parts.push({ type: "text", value: value.slice(offset) });
+}
+
+/**
+ * Links in text: link syntax whose path holds a space (unparsed, since CommonMark needs `<...>`
+ * there), absolute file paths, then a change request's references.
+ */
+function linkText(value: string, walk: Walk): ElementContent[] | null {
+  let parts: ElementContent[] = [];
+  let offset = 0;
+  for (const match of spacedPathLinkMatches(value)) {
+    if (match.index > offset) linkPaths(value.slice(offset, match.index), parts);
+    parts.push(
+      match.image
+        ? {
+            type: "element",
+            tagName: "img",
+            properties: {
+              src: windowsPath(match.path) ?? normalizeUri(match.path),
+              alt: match.label,
+            },
+            children: [],
+          }
+        : link(pathHref(match.path), match.label),
+    );
+    offset = match.index + match.length;
+  }
+  linkPaths(value.slice(offset), parts);
   const autolinks = walk.options.extensions.changeRequest?.autolinks;
   if (autolinks) {
     parts = parts.flatMap((part) => {
