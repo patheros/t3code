@@ -1317,16 +1317,9 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
             {environmentId !== null &&
             threadId !== null &&
             commentSelection.selectedRowIds.length === 0 ? (
-              <KeyboardStickyView
-                pointerEvents="box-none"
-                style={{ position: "absolute", bottom: 0, left: 0, right: 0, top: 0 }}
-                offset={{ closed: 0, opened: insets.bottom - 8 }}
-              >
-                <View
-                  pointerEvents="box-none"
-                  className="absolute inset-x-3 gap-2"
-                  style={{ bottom: insets.bottom + 8 }}
-                >
+              // In the layout, not floating, so the file can scroll its last lines above it.
+              <KeyboardStickyView offset={{ closed: 0, opened: insets.bottom - 8 }}>
+                <View className="gap-2 px-3 pt-2" style={{ paddingBottom: insets.bottom + 8 }}>
                   <FileVersionsBar
                     environmentId={environmentId}
                     threadId={threadId}
