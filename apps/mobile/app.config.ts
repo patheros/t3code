@@ -38,6 +38,18 @@ if (
   );
 }
 
+// Pathwright (the personal fork build) uses its own icons, not T3's (TRADEMARK.md).
+const PATHWRIGHT_ASSETS = {
+  appIcon: "./assets/pathwright-icon.png",
+  iosIcon: "./assets/pathwright-icon.png",
+  androidAdaptiveForeground: "./assets/android-icon-foreground-pathwright.png",
+  androidAdaptiveBackgroundColor: "#4A2068",
+  androidAdaptiveBackgroundImage: "./assets/android-icon-background-pathwright.png",
+  androidMonochromeIcon: "./assets/android-icon-mark-pathwright.png",
+  androidNotificationIcon: "./assets/android-notification-icon-pathwright.png",
+  androidNotificationColor: "#E8C06A",
+} as const;
+
 const DEVELOPMENT_ASSETS = {
   appIcon: fromRepoRoot(BRAND_ASSET_PATHS.developmentIosIconPng),
   iosIcon: fromRepoRoot(BRAND_ASSET_PATHS.developmentIconComposerProject),
@@ -96,14 +108,14 @@ const VARIANT_CONFIG = {
     relyingParty: "clerk.t3.codes",
     assets: RELEASE_ASSETS,
   },
-  // Side-by-side personal build: its own package so it installs next to the store app.
+  // Pathwright, the personal fork build: own name, icons and package so it installs next to the store app.
   fork: {
-    appName: "T3 Code Fork",
+    appName: "Pathwright",
     scheme: "t3code-fork",
     iosBundleIdentifier: "com.patheros.t3code",
     androidPackage: "com.patheros.t3code",
     relyingParty: "clerk.t3.codes",
-    assets: PREVIEW_ASSETS,
+    assets: PATHWRIGHT_ASSETS,
   },
 } as const;
 

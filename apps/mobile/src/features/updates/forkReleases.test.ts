@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { newestForkRelease } from "./forkReleases";
 
 const apk = (code: number) => ({
-  name: "T3-Code-Fork.apk",
+  name: "Pathwright.apk",
   browser_download_url: `https://example.test/${code}.apk`,
 });
 

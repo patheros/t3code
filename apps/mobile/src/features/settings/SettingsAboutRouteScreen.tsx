@@ -62,7 +62,8 @@ function AppSettingsSection() {
   const version = Constants.expoConfig?.version ?? "0.0.0";
   // Match app.config.ts's production fallback to avoid mislabeling builds as development.
   const variant = (Constants.expoConfig?.extra?.appVariant as string | undefined) ?? "production";
-  const variantLabel = variant === "production" ? "" : capitalize(variant);
+  // The fork build is named Pathwright already; its variant needs no label.
+  const variantLabel = variant === "production" || variant === "fork" ? "" : capitalize(variant);
   // EAS assigns build numbers remotely; only the installed binary knows its own.
   const build = Application.nativeBuildVersion;
   const versionWithBuild = build ? `${version} (${build})` : version;
@@ -166,7 +167,14 @@ function AppSettingsSection() {
   );
 
   return (
-    <SettingsSection title={gt({ context: "settings section about this mobile app" })`App`}>
+    <SettingsSection
+      title={gt({ context: "settings section about this mobile app" })`App`}
+      footer={
+        variant === "fork"
+          ? gt`Pathwright is an unofficial build based on the T3 Code source code. It is not affiliated with, endorsed by, or maintained by T3 Tools.`
+          : undefined
+      }
+    >
       <SettingsRow icon="internaldrive" label={gt`Client Storage`} target="SettingsClientStorage" />
       <SettingsRow icon="stethoscope" label={gt`Diagnostics`} target="SettingsDiagnostics" />
       <SettingsRow

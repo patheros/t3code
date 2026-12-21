@@ -15325,8 +15325,9 @@
   "f63fb71a692af97e": "Zawartość pliku",
   "9e7815bfb6d7af6c": "Edytuj",
   "bc180ba81f137d59": "Dostępna aktualizacja",
-  "5764b18a578d938f": "Na GitHubie jest nowa wersja T3 Code Fork. Pobrać i zainstalować ją teraz?",
   "00170ec99e166656": "Zainstaluj",
   "1b13861d87a11059": "Nie udało się sprawdzić nowej wersji na GitHubie.",
-  "7e1b33229af23313": "Dotknij, aby sprawdzić aktualizacje"
+  "7e1b33229af23313": "Dotknij, aby sprawdzić aktualizacje",
+  "8f410498e65c8187": "Na GitHubie jest nowa wersja Pathwright. Pobrać i zainstalować ją teraz?",
+  "ef03c9f78491f668": "Pathwright to nieoficjalna wersja oparta na kodzie źródłowym T3 Code. Nie jest powiązana z T3 Tools, nie jest przez nie wspierana ani utrzymywana."
 }

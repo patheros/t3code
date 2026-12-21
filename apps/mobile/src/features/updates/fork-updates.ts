@@ -32,7 +32,7 @@ export async function findForkUpdate(repo: string): Promise<ForkRelease | null> 
 
 /** Downloads the APK and hands it to Android's package installer. */
 export async function installForkUpdate(release: ForkRelease): Promise<void> {
-  const file = new File(Paths.cache, `T3-Code-Fork-${release.versionCode}.apk`);
+  const file = new File(Paths.cache, `Pathwright-${release.versionCode}.apk`);
   await File.downloadFileAsync(release.apkUrl, file, { idempotent: true });
   const contentUri = await getContentUriAsync(file.uri);
   const IntentLauncher = await import("expo-intent-launcher");
@@ -48,7 +48,7 @@ export async function confirmForkInstall(): Promise<boolean> {
   return new Promise<boolean>((resolve) => {
     Dialog.alert(
       m(msg("Update available")),
-      m(msg("A new T3 Code Fork build is on GitHub. Download and install it now?")),
+      m(msg("A new Pathwright build is on GitHub. Download and install it now?")),
       [
         { onPress: () => resolve(false), style: "cancel", text: m(msg("Later")) },
         { onPress: () => resolve(true), text: m(msg("Install")) },
