@@ -11,6 +11,7 @@ import { useEnvironmentQuery } from "../../state/query";
 import { useEnvironmentPresentation } from "../../state/presentation";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
 import { FileTreeBrowser } from "./FileTreeBrowser";
+import { FileListTabs, RecentFilesList, useFileListTab } from "./RecentFilesList";
 import { useFileTreeEntries } from "./useFileTreeEntries";
 import { preloadWorkspaceFileContents } from "./preload-workspace-file";
 
@@ -27,6 +28,7 @@ export function ThreadFileNavigatorPane(props: {
   const [search, setSearch] = useState({ workspaceKey, query: "" });
   const searchQuery = search.workspaceKey === workspaceKey ? search.query : "";
   const setSearchQuery = (query: string) => setSearch({ workspaceKey, query });
+  const [fileListTab, setFileListTab] = useFileListTab();
   const { themeAppearance: highlightTheme } = useAppearancePreferences();
   const messages = useMessages();
   const fileAccessSession = useEnvironmentQuery(
@@ -56,36 +58,42 @@ export function ThreadFileNavigatorPane(props: {
       theme: highlightTheme,
     });
   };
-  const fileTree = (
-    <FileTreeBrowser
-      key={workspaceKey}
-      revealSelection={entriesQuery.revealSelection}
-      expandedPaths={entriesQuery.expandedPaths}
-      setExpandedPaths={entriesQuery.setExpandedPaths}
-      entries={entriesQuery.entries}
-      loadingDirectories={entriesQuery.loadingDirectories}
-      onLoadDirectory={entriesQuery.loadDirectory}
-      error={
-        canReadFiles
-          ? entriesQuery.error
-          : fileAccess.isPending
-            ? null
-            : (fileAccess.error ?? gt`This connection cannot read host files.`)
-      }
-      isPending={fileAccess.isPending || entriesQuery.isPending}
-      isRefreshing={entriesQuery.isRefreshing}
-      searchQuery={searchQuery}
-      searchResultPaths={entriesQuery.searchResultPaths}
-      searchTruncated={entriesQuery.searchTruncated}
-      selectedPath={props.selectedPath ?? entriesQuery.selectedPath}
-      onPreviewFile={handlePreviewFile}
-      onRefresh={entriesQuery.refresh}
-      onSelectFile={(path) => {
-        entriesQuery.selectPath(path);
-        props.onSelectFile(path);
-      }}
-    />
-  );
+  const tabs =
+    searchQuery === "" ? <FileListTabs tab={fileListTab} onSelect={setFileListTab} /> : null;
+  const fileTree =
+    tabs && fileListTab === "recent" ? (
+      <RecentFilesList cwd={props.cwd} header={tabs} onSelectFile={props.onSelectFile} />
+    ) : (
+      <FileTreeBrowser
+        {...(tabs ? { listHeader: tabs } : {})}
+        key={workspaceKey}
+        revealSelection={entriesQuery.revealSelection}
+        expandedPaths={entriesQuery.expandedPaths}
+        setExpandedPaths={entriesQuery.setExpandedPaths}
+        entries={entriesQuery.entries}
+        loadingDirectories={entriesQuery.loadingDirectories}
+        onLoadDirectory={entriesQuery.loadDirectory}
+        error={
+          canReadFiles
+            ? entriesQuery.error
+            : fileAccess.isPending
+              ? null
+              : (fileAccess.error ?? gt`This connection cannot read host files.`)
+        }
+        isPending={fileAccess.isPending || entriesQuery.isPending}
+        isRefreshing={entriesQuery.isRefreshing}
+        searchQuery={searchQuery}
+        searchResultPaths={entriesQuery.searchResultPaths}
+        searchTruncated={entriesQuery.searchTruncated}
+        selectedPath={props.selectedPath ?? entriesQuery.selectedPath}
+        onPreviewFile={handlePreviewFile}
+        onRefresh={entriesQuery.refresh}
+        onSelectFile={(path) => {
+          entriesQuery.selectPath(path);
+          props.onSelectFile(path);
+        }}
+      />
+    );
 
   return (
     <SheetPane>
