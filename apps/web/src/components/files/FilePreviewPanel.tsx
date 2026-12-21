@@ -1535,12 +1535,21 @@ function FilePreviewPanelContent({
     attachment === undefined ? resolveFilePreviewPath(requestedPath, cwd) : requestedPath;
   const versionPath = attachment === undefined ? relativePath : null;
   const fileVersions = useFileVersions(threadRef, versionPath);
-  const lastChange = useFileTurnChange({
+  const latestVersion = fileVersions.at(-1);
+  const turnChange = useFileTurnChange({
     environmentId,
     threadRef,
     relativePath: versionPath,
-    version: fileVersions.at(-1),
+    version: latestVersion,
   });
+  // A restore overwrites what the latest turn wrote, so its highlight no longer matches the file.
+  const [restoredOver, setRestoredOver] = useState<{ path: string; turn: number } | null>(null);
+  const lastChange =
+    restoredOver !== null &&
+    restoredOver.path === versionPath &&
+    restoredOver.turn === latestVersion?.checkpointTurnCount
+      ? null
+      : turnChange;
   const [viewedVersion, setViewedVersion] = useState<{ path: string; turn: number } | null>(null);
   const shownVersion =
     viewedVersion !== null && viewedVersion.path === versionPath
@@ -2109,6 +2118,9 @@ function FilePreviewPanelContent({
               canRestore={canWriteFiles}
               onBackToCurrent={() => setViewedVersion(null)}
               onRestored={() => {
+                if (versionPath !== null && latestVersion) {
+                  setRestoredOver({ path: versionPath, turn: latestVersion.checkpointTurnCount });
+                }
                 setViewedVersion(null);
                 file.refresh();
               }}
