@@ -22,6 +22,8 @@ import {
 
 const fileTreeCache = new WeakMap<ReadonlyArray<ProjectEntry>, ReadonlyArray<FileTreeNode>>();
 const OPTIMISTIC_SELECTION_TIMEOUT_MS = 1_000;
+// Where each workspace's tree was scrolled to, so it opens there again.
+const rememberedScrollOffsets = new Map<string, number>();
 
 function cachedFileTree(entries: ReadonlyArray<ProjectEntry>): ReadonlyArray<FileTreeNode> {
   const cached = fileTreeCache.get(entries);
@@ -122,8 +124,10 @@ export function FileTreeBrowser(props: {
   readonly onRefresh: () => void;
   readonly onSelectFile: (path: string) => void;
   readonly listHeader?: ReactNode;
+  /** Remembers the scroll position under this key while the app runs. */
+  readonly scrollMemoryKey?: string;
 }) {
-  const { expandedPaths, setExpandedPaths } = props;
+  const { expandedPaths, setExpandedPaths, scrollMemoryKey } = props;
   const gt = useGT();
   const [pendingSelection, setPendingSelection] = useState<{
     readonly path: string;
@@ -131,6 +135,9 @@ export function FileTreeBrowser(props: {
   } | null>(null);
   const headerInset = useContentTopInset();
   const bottomInset = useContentBottomInset();
+  const [initialScrollOffset] = useState(() =>
+    scrollMemoryKey === undefined ? 0 : (rememberedScrollOffsets.get(scrollMemoryKey) ?? 0),
+  );
   const {
     onLoadDirectory,
     onPreviewFile,
@@ -238,6 +245,15 @@ export function FileTreeBrowser(props: {
       maintainVisibleContentPosition
       extraData={extraData}
       contentContainerStyle={{ paddingTop: 8, paddingBottom: 8 }}
+      initialScrollOffset={initialScrollOffset > 0 ? initialScrollOffset - headerInset : undefined}
+      scrollEventThrottle={100}
+      onScroll={(event) => {
+        if (scrollMemoryKey === undefined) return;
+        rememberedScrollOffsets.set(
+          scrollMemoryKey,
+          event.nativeEvent.contentOffset.y + headerInset,
+        );
+      }}
       refreshControl={
         <RefreshControl refreshing={props.isRefreshing} onRefresh={props.onRefresh} />
       }

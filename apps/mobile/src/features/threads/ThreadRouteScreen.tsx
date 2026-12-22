@@ -985,6 +985,15 @@ function ThreadRouteContent(
     setChosenInspectorMode(props.renderInspector === undefined ? "files" : "route");
     showInspector();
   };
+  // A file opened from the Files sheet goes back to the sheet, as the user left it.
+  const reopenFilesOnReturnRef = useRef(false);
+  const reopenFilesOnReturn = useEffectEvent(() => {
+    if (!reopenFilesOnReturnRef.current) return;
+    reopenFilesOnReturnRef.current = false;
+    handleOpenFilesInspector();
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reopens the Files sheet when navigation returns to this chat from a file it opened
+  useEffect(() => navigation.addListener("focus", () => reopenFilesOnReturn()), [navigation]);
   const handleOpenAgentsInspector = () => {
     if (selectedThread === null) {
       return;
@@ -1005,6 +1014,7 @@ function ThreadRouteContent(
     if (selectedThread === null) {
       return;
     }
+    reopenFilesOnReturnRef.current = true;
     const params = {
       environmentId: String(selectedThread.environmentId),
       threadId: String(selectedThread.id),

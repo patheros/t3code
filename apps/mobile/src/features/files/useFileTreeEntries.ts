@@ -105,6 +105,18 @@ function getRequests(
 }
 const noSessionGeneration = Atom.make(0);
 
+type DirectoriesCache = {
+  readonly key: string;
+  readonly workspaces: Map<string, ReturnType<typeof createDirectories>>;
+};
+// Outlives the screens, so a tree opened again keeps its open folders and listings.
+let rememberedWorkspaces: DirectoriesCache["workspaces"] = new Map();
+
+/** Tests start each case with no remembered trees. */
+export function forgetFileTreeWorkspaces() {
+  rememberedWorkspaces = new Map();
+}
+
 export function useFileTreeEntries(input: {
   readonly cwd: string | null;
   readonly environmentId: EnvironmentId | null;
@@ -129,10 +141,17 @@ export function useFileTreeEntries(input: {
       : null,
   );
   const workspaceKey = JSON.stringify([environmentId, cwd]);
-  const [cache, setCache] = useState(() => ({
-    key: workspaceKey,
-    workspaces: new Map([[workspaceKey, createDirectories()]]),
+  // An empty key starts a new visit, so remembered workspaces drop their in-flight requests.
+  const [cache, setCacheState] = useState<DirectoriesCache>(() => ({
+    key: "",
+    workspaces: rememberedWorkspaces,
   }));
+  const setCache = (update: DirectoriesCache | ((current: DirectoriesCache) => DirectoriesCache)) =>
+    setCacheState((current) => {
+      const next = typeof update === "function" ? update(current) : update;
+      rememberedWorkspaces = next.workspaces;
+      return next;
+    });
   const savedDirectories = cache.workspaces.get(workspaceKey) ?? createDirectories();
   // Requests belong to a visit, so returning cannot revive an old completion.
   const directories =

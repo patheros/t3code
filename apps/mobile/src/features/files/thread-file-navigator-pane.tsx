@@ -67,6 +67,7 @@ export function ThreadFileNavigatorPane(props: {
       <FileTreeBrowser
         {...(tabs ? { listHeader: tabs } : {})}
         key={workspaceKey}
+        scrollMemoryKey={workspaceKey}
         revealSelection={entriesQuery.revealSelection}
         expandedPaths={entriesQuery.expandedPaths}
         setExpandedPaths={entriesQuery.setExpandedPaths}

@@ -185,13 +185,14 @@ vi.mock("../../components/PierreEntryIcon", () => ({ PierreEntryIcon: Nothing })
 vi.mock("../../lib/cn", () => ({ cn: () => "" }));
 
 import { FileTreeBrowser } from "./FileTreeBrowser";
-import { useFileTreeEntries } from "./useFileTreeEntries";
+import { forgetFileTreeWorkspaces, useFileTreeEntries } from "./useFileTreeEntries";
 
 type Hook = typeof useFileTreeEntries;
 type Input = Parameters<Hook>[0];
 
 function setup(withBrowser = false) {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  forgetFileTreeWorkspaces();
   const state = mocks.createState();
   mocks.state = state;
   const rootQuery: QueryState = {
@@ -274,6 +275,9 @@ function setup(withBrowser = false) {
       renders = 0;
       const probe = <Probe {...firstTarget} searchQuery="" {...target} />;
       act(() => root.render(probe));
+    },
+    hide() {
+      act(() => root.render(null));
     },
     load(path = "src", refresh = false) {
       renders = 0;
@@ -395,5 +399,15 @@ describe("file tree workspace state", () => {
     screen.press("src");
     expect(screen.rows).toEqual(["src", "src/file.ts"]);
     expect(screen.requests).toHaveLength(2);
+  });
+
+  it("keeps open folders when the tree is closed and opened again", async () => {
+    using screen = setup(true);
+    screen.render();
+    screen.press("src");
+    await screen.succeed(0, [{ kind: "file", path: "src/file.ts" }]);
+    screen.hide();
+    screen.render();
+    expect(screen.rows).toEqual(["src", "src/file.ts"]);
   });
 });

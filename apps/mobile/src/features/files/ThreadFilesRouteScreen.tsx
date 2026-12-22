@@ -662,6 +662,7 @@ export function ThreadFilesTreeScreen(props: ThreadFilesRouteScreenProps) {
               ? { listHeader: <FileListTabs tab={fileListTab} onSelect={setFileListTab} /> }
               : {})}
             key={JSON.stringify([environmentId, cwd])}
+            scrollMemoryKey={JSON.stringify([environmentId, cwd])}
             revealSelection={entriesQuery.revealSelection}
             expandedPaths={entriesQuery.expandedPaths}
             setExpandedPaths={entriesQuery.setExpandedPaths}
@@ -1264,6 +1265,7 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
         <ScreenContent>
           <FileTreeBrowser
             key={JSON.stringify([environmentId, directoryPath])}
+            scrollMemoryKey={JSON.stringify([environmentId, directoryPath])}
             revealSelection={entriesQuery.revealSelection}
             expandedPaths={entriesQuery.expandedPaths}
             setExpandedPaths={entriesQuery.setExpandedPaths}
