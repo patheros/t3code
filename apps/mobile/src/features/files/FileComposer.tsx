@@ -12,8 +12,8 @@ import { AppText as Text, AppTextInput as TextInput } from "../../components/ui/
 import { IconButton } from "../../components/ui/IconButton";
 import { scopedThreadKey } from "../../lib/scopedEntities";
 import {
-  appendComposerDraftText,
   getComposerDraftSnapshot,
+  setComposerDraftText,
   insertComposerDraftContext,
   useComposerDraft,
 } from "../../state/use-composer-drafts";
@@ -53,24 +53,39 @@ export function FileComposer(props: {
   const threadKey = scopedThreadKey(props.environmentId, props.threadId);
   const draft = useComposerDraft(threadKey);
   const reply = latestReply(useSelectedThreadVisibleTurnItems());
-  const [text, setText] = useState("");
-  // Send and blur can both fire before a rerender; the ref moves the text into the draft once.
-  const pending = useRef("");
-  const preview = draftPreview(draft.text);
+  // Plain text is the chat's draft itself. A draft with cites, which a text box cannot show,
+  // stays a preview line, and what the user types goes after it as they type.
+  const plain = collectComposerContextReferences(draft.text).length === 0;
+  const [added, setAdded] = useState("");
+  // The draft as it was before this typing: the ref for keystrokes, the state for the preview.
+  const base = useRef<string | null>(null);
+  const [shownBase, setShownBase] = useState<string | null>(null);
+  const editsDraft = plain && shownBase === null;
+  const preview = editsDraft ? "" : draftPreview(shownBase ?? draft.text);
 
   const changeText = (value: string) => {
-    pending.current = value;
-    setText(value);
+    if (editsDraft) {
+      setComposerDraftText(threadKey, value);
+      return;
+    }
+    if (base.current === null) {
+      base.current = getComposerDraftSnapshot(threadKey).text;
+      setShownBase(base.current);
+    }
+    setAdded(value);
+    const before = base.current;
+    setComposerDraftText(
+      threadKey,
+      value.length === 0 ? before : before.trim().length > 0 ? `${before}\n${value}` : value,
+    );
   };
-  const keepInDraft = () => {
-    const value = pending.current;
-    pending.current = "";
-    setText("");
-    if (value.trim().length === 0) return;
-    appendComposerDraftText(threadKey, draft.text.trim().length > 0 ? `\n${value}` : value);
+  const finishAdding = () => {
+    base.current = null;
+    setShownBase(null);
+    setAdded("");
   };
   const send = () => {
-    keepInDraft();
+    finishAdding();
     // The chip tells the agent which file the user is looking at; see openFileContextRecord.
     const record = openFileContextRecord(props.relativePath);
     const current = getComposerDraftSnapshot(threadKey).text;
@@ -90,7 +105,7 @@ export function FileComposer(props: {
     if (sendDraft) sendDraft();
     else props.onOpenChat();
   };
-  const canSend = text.trim().length > 0 || preview.length > 0;
+  const canSend = draft.text.trim().length > 0;
 
   return (
     <View className="gap-1.5 rounded-[18px] border border-border bg-sheet px-2.5 py-2 shadow-sm">
@@ -108,9 +123,9 @@ export function FileComposer(props: {
         <TextInput
           className="min-h-10 flex-1 py-2 text-sm"
           multiline
-          value={text}
+          value={editsDraft ? draft.text : added}
           onChangeText={changeText}
-          onEndEditing={keepInDraft}
+          onEndEditing={finishAdding}
           placeholder={gt`Message the agent`}
           accessibilityLabel={gt`Message the agent`}
         />
