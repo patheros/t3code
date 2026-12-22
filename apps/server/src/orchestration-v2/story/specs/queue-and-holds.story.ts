@@ -1,5 +1,8 @@
 import { assert, describe, it } from "@effect/vitest";
 import { ProviderInstanceId, ScheduledTaskId } from "@t3tools/contracts";
+import { DateTime, Effect } from "effect";
+
+import { ThreadThrottleGate } from "../../ThreadThrottle.ts";
 
 import { Provider, Story, Thread } from "../Story.ts";
 
@@ -309,4 +312,34 @@ describe("Spec: Queue and Holds", () => {
       Story.runs(t1, ["completed", "completed", "cancelled"]),
     );
   });
+  it.effect.each(["pace catches up", "the user sends it now"] as const)(
+    "holds a throttled chat's next message until %s",
+    (release) => {
+      const story = Story.make({
+        name: `throttle-${release === "pace catches up" ? "pace" : "now"}`,
+      });
+      const t1 = Thread.ref(`throttle-${release === "pace catches up" ? "pace" : "now"}`);
+      const onPaceAt = 30 * 60_000;
+      const gate = {
+        holdsUntil: () =>
+          DateTime.now.pipe(
+            Effect.map((now) => (DateTime.toEpochMillis(now) < onPaceAt ? onPaceAt : null)),
+          ),
+      };
+      return story(
+        Story.runningTurn(t1, "first"),
+        Story.emit(Provider.turnCompleted(t1)),
+        Story.when(Thread.send(t1, "paced")),
+        Story.runs(t1, ["completed", "queued"]),
+        Story.resumeQueuedRuns(),
+        Story.runs(t1, ["completed", "queued"]),
+        ...(release === "pace catches up"
+          ? [Story.advance("31 minutes"), Story.resumeQueuedRuns()]
+          : [Story.when(Thread.startQueued(t1))]),
+        Story.turnStarts(t1, "paced"),
+        Story.emit(Provider.turnCompleted(t1)),
+        Story.runs(t1, ["completed", "completed"]),
+      ).pipe(Effect.provideService(ThreadThrottleGate, gate));
+    },
+  );
 });

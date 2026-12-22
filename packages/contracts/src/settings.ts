@@ -1674,6 +1674,8 @@ export const ServerSettings = Schema.Struct({
   threadTitleInstructions: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
   /** Added to the agent's input for each message sent from the mobile app. Empty: none. */
   phoneInstructions: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  /** Chats whose next turn waits while their account is ahead of its usage pace. */
+  throttledThreadIds: Schema.Array(ThreadId).pipe(Schema.withDecodingDefault(Effect.succeed([]))),
   branchNamingMode: BranchNamingMode.pipe(
     Schema.withDecodingDefault(Effect.succeed("static" as const)),
   ),
@@ -2340,6 +2342,7 @@ export const ServerSettingsPatch = Schema.Struct({
   textGenerationModelSelection: Schema.optionalKey(ModelSelectionPatch),
   threadTitleInstructions: Schema.optionalKey(TrimmedString),
   phoneInstructions: Schema.optionalKey(TrimmedString),
+  throttledThreadIds: Schema.optionalKey(Schema.Array(ThreadId)),
   branchNamingMode: Schema.optionalKey(BranchNamingMode),
   branchNamePrefix: Schema.optionalKey(TrimmedString),
   branchNameInstructions: Schema.optionalKey(TrimmedString),

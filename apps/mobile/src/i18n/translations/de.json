@@ -14247,5 +14247,19 @@
   "1b13861d87a11059": "Auf GitHub konnte nicht nach einem neuen Build gesucht werden.",
   "7e1b33229af23313": "Tippen, um nach Updates zu suchen",
   "8f410498e65c8187": "Auf GitHub gibt es einen neuen Build von Pathwright. Jetzt herunterladen und installieren?",
-  "ef03c9f78491f668": "Pathwright ist ein inoffizieller Build auf Basis des Quellcodes von T3 Code. Er ist nicht mit T3 Tools verbunden und wird von T3 Tools weder unterstützt noch gepflegt."
+  "ef03c9f78491f668": "Pathwright ist ein inoffizieller Build auf Basis des Quellcodes von T3 Code. Er ist nicht mit T3 Tools verbunden und wird von T3 Tools weder unterstützt noch gepflegt.",
+  "4383d048ffb84306": "An Nutzungstempo gedrosselt. Im Tempo werden Nachrichten sofort gesendet.",
+  "4077b43bd978993b": [
+    "An Nutzungstempo gedrosselt. Die nächste Nachricht wartet bis ",
+    ["time"],
+    "."
+  ],
+  "7e32d205ecf88fb7": [
+    ["provider"],
+    " liegt über dem Nutzungstempo. Wieder im Tempo ",
+    ["time"],
+    "."
+  ],
+  "a822b1f3ba6b5441": "Drosselung beenden",
+  "788b1ff48f84f272": "Diesen Chat drosseln"
 }

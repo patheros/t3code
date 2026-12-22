@@ -14213,5 +14213,15 @@
   "1b13861d87a11059": "No se pudo comprobar si hay una nueva versión en GitHub.",
   "7e1b33229af23313": "Toca para buscar actualizaciones",
   "8f410498e65c8187": "Hay una nueva versión de Pathwright en GitHub. ¿Descargarla e instalarla ahora?",
-  "ef03c9f78491f668": "Pathwright es una versión no oficial basada en el código fuente de T3 Code. No está afiliada, respaldada ni mantenida por T3 Tools."
+  "ef03c9f78491f668": "Pathwright es una versión no oficial basada en el código fuente de T3 Code. No está afiliada, respaldada ni mantenida por T3 Tools.",
+  "4383d048ffb84306": "Limitado al ritmo de uso. Los mensajes se envían al instante mientras se va al ritmo.",
+  "4077b43bd978993b": ["Limitado al ritmo de uso. El próximo mensaje espera hasta ", ["time"], "."],
+  "7e32d205ecf88fb7": [
+    ["provider"],
+    " va por delante de su ritmo de uso. Vuelve al ritmo ",
+    ["time"],
+    "."
+  ],
+  "a822b1f3ba6b5441": "Dejar de limitar el ritmo",
+  "788b1ff48f84f272": "Limitar este chat"
 }

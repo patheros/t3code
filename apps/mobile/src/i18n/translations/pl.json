@@ -15329,5 +15329,10 @@
   "1b13861d87a11059": "Nie udało się sprawdzić nowej wersji na GitHubie.",
   "7e1b33229af23313": "Dotknij, aby sprawdzić aktualizacje",
   "8f410498e65c8187": "Na GitHubie jest nowa wersja Pathwright. Pobrać i zainstalować ją teraz?",
-  "ef03c9f78491f668": "Pathwright to nieoficjalna wersja oparta na kodzie źródłowym T3 Code. Nie jest powiązana z T3 Tools, nie jest przez nie wspierana ani utrzymywana."
+  "ef03c9f78491f668": "Pathwright to nieoficjalna wersja oparta na kodzie źródłowym T3 Code. Nie jest powiązana z T3 Tools, nie jest przez nie wspierana ani utrzymywana.",
+  "4383d048ffb84306": "Ograniczono do tempa użycia. W tempie wiadomości są wysyłane od razu.",
+  "4077b43bd978993b": ["Ograniczono do tempa użycia. Następna wiadomość czeka do ", ["time"], "."],
+  "7e32d205ecf88fb7": [["provider"], " wyprzedza tempo użycia. Powrót do tempa ", ["time"], "."],
+  "a822b1f3ba6b5441": "Wyłącz ograniczanie tempa",
+  "788b1ff48f84f272": "Ogranicz ten czat"
 }

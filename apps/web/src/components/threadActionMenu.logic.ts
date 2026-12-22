@@ -17,6 +17,7 @@ export type ThreadActionMenuId =
   | "auto-settle"
   | "auto-settle:enabled"
   | "auto-settle:disabled"
+  | "throttle"
   | "snooze"
   | `snooze:${string}`
   | "unsnooze"
@@ -138,6 +139,8 @@ export interface ThreadActionMenuState {
   /** The thread's machine offers links, this client may move threads, and no move is under way. */
   readonly canContinueElsewhere?: boolean;
   readonly canMoveWorkspace?: boolean;
+  /** Whether the thread waits for its provider's usage pace; omitted where the host cannot. */
+  readonly isThrottled?: boolean;
   /** A No project thread with its own folder, on a server that can promote it. */
   readonly canTurnIntoProject?: boolean;
   /** Only for the open thread's menu: elsewhere these shortcuts would act on another thread. */
@@ -675,6 +678,17 @@ export function buildThreadActionMenuItems(
                 checked: !state.autoSettleEnabled,
               },
             ],
+          },
+        ]
+      : []),
+    ...(state.isThrottled !== undefined
+      ? [
+          {
+            id: "throttle" as const,
+            label: state.isThrottled
+              ? resolve(msg("Stop throttling"))
+              : resolve(msg("Throttle to usage pace")),
+            icon: "clock",
           },
         ]
       : []),

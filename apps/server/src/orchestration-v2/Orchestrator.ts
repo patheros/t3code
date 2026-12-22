@@ -248,6 +248,7 @@ import { newGroupFor } from "./threadGroups.ts";
 import { planThreadDeletion } from "./ThreadDeletion.ts";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ServerSettings from "../serverSettings.ts";
+import { ThreadThrottleGate } from "./ThreadThrottle.ts";
 import { limitRecoveryCommand } from "./usageLimitRecovery.ts";
 
 const isMessageQuestionAnswer = Schema.is(
@@ -470,6 +471,8 @@ export interface OrchestratorV2DispatchResult {
 
 export interface OrchestratorV2Shape {
   readonly resumeQueuedRuns: Effect.Effect<number, OrchestratorV2Error>;
+  /** Starts the thread's next queued run if nothing holds it, as recovery would. */
+  readonly resumeQueuedRun: (threadId: ThreadId) => Effect.Effect<void>;
   readonly recoverDelegatedTasks: Effect.Effect<void>;
   readonly recoverDelegatedTask: (
     threadId: ThreadId,
@@ -1863,6 +1866,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
   const providerSessions = yield* ProviderSessionManagerV2;
   const providerSwitchService = yield* ProviderSwitchServiceV2;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
+  const throttleGate = yield* ThreadThrottleGate;
   const runtimePolicy = yield* RuntimePolicyV2;
   const threadForkService = yield* ThreadForkServiceV2;
   const threadDispatch = yield* ThreadCommandExecutor.ThreadCommandExecutor;
@@ -2827,6 +2831,18 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           queuedRun.providerInstanceId,
           options?.userStarted === true ? undefined : yield* DateTime.now,
         )
+      ) {
+        return;
+      }
+      // A throttled chat ahead of its usage pace waits; the throttle waker starts it once back on
+      // pace, and the user's own start runs it anyway.
+      if (
+        options?.userStarted !== true &&
+        (yield* throttleGate.holdsUntil(
+          threadId,
+          queuedRun.providerInstanceId,
+          queuedRun.modelSelection.model,
+        )) !== null
       ) {
         return;
       }
@@ -4038,6 +4054,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       );
     }
   });
+
+  const resumeQueuedRun = Effect.fn("Orchestrator.resumeQueuedRun")(
+    function* (threadId: ThreadId) {
+      if (!(yield* projectionStore.canStartQueuedRun(threadId))) return;
+      yield* threadDispatch.withLock(threadId, startNextQueuedRun(threadId));
+    },
+    Effect.catch((cause) => Effect.logWarning("Failed to resume a queued V2 run", { cause })),
+  );
 
   const resumeQueuedRuns = Effect.gen(function* () {
     const threadIds = yield* projectionStore.getRecoveryThreadIds("queued-runs");
@@ -8869,7 +8893,24 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       command.steerFollowUpOfRunId === undefined
         ? undefined
         : projection.runs.find((run) => run.id === command.steerFollowUpOfRunId);
-    const queueBehindRun = activeRun ?? worktreeMissingRun ?? steerFollowUpSource;
+    // A throttled chat ahead of its usage pace queues a send behind its last run, as after failed
+    // worktree setup; the queue starts it once back on pace.
+    const throttledBehindRun =
+      activeRun === undefined &&
+      worktreeMissingRun === undefined &&
+      steerFollowUpSource === undefined &&
+      latestRun !== undefined &&
+      latestRun !== null &&
+      (dispatchMode.type === "queue_after_active" || dispatchMode.type === "start_immediately") &&
+      (yield* throttleGate.holdsUntil(
+        command.threadId,
+        modelSelection.instanceId,
+        modelSelection.model,
+      )) !== null
+        ? latestRun
+        : undefined;
+    const queueBehindRun =
+      activeRun ?? worktreeMissingRun ?? steerFollowUpSource ?? throttledBehindRun;
     const pendingMergeBackTransfers = pendingMergeBackTransfersForThread(projection);
     const startsOrQueuesRun =
       dispatchMode.type === "defer_start" ||
@@ -19544,6 +19585,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
 
   return OrchestratorV2.of({
     resumeQueuedRuns,
+    resumeQueuedRun,
     recoverDelegatedTasks,
     recoverDelegatedTask,
     cancelDelegatedTask,

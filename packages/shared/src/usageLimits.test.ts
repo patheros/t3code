@@ -18,6 +18,7 @@ import {
   collectLimitPools,
   elapsedShare,
   exhaustedUsageWindow,
+  paceHold,
   paceOf,
   paceRemainingPercent,
   usageLimitDisplayPercent,
@@ -195,6 +196,22 @@ describe("pace", () => {
     expect(paceOf(window, now)).toBe("under");
     expect(paceOf({ ...window, usedPercent: 62 }, now)).toBe("on");
     expect(paceOf({ ...window, usedPercent: 80 }, now)).toBe("ahead");
+  });
+  it("holds a throttled chat until its window is back within five points of pace", () => {
+    const checkedAt = "2026-09-03T11:00:00.000Z";
+    expect(paceHold({ checkedAt, windows: [window] }, null, now)).toBeNull();
+    // 80% used is on pace once 75% of the window has passed: 3h45m in, at 12:45.
+    expect(
+      paceHold({ checkedAt, windows: [{ ...window, usedPercent: 80 }] }, null, now)?.until,
+    ).toBe(Date.parse("2026-09-03T12:45:00.000Z"));
+    // A window for other models does not hold this one.
+    expect(
+      paceHold(
+        { checkedAt, windows: [{ ...window, usedPercent: 80, modelIds: ["claude-fable-5-2"] }] },
+        "claude-opus-5-5",
+        now,
+      ),
+    ).toBeNull();
   });
 });
 

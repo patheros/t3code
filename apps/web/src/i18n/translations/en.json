@@ -23179,5 +23179,17 @@
   "9be79e2cd1d78d72": "Could not load this version.",
   "9d6b5434e893cd47": "The file did not exist at this turn.",
   "973a1feb2b6b5484": [["label"], ". Open file"],
-  "c60f18d6ebeec4ed": "Read aloud, from the selected text if any"
+  "c60f18d6ebeec4ed": "Read aloud, from the selected text if any",
+  "a822b1f3ba6b5441": "Stop throttling",
+  "97367dc1493ec1c4": "Throttle to usage pace",
+  "237081c3029e827f": "Failed to change throttling",
+  "c7e6cc4a6cbac53b": [["provider"], " is ahead of its usage pace"],
+  "49b772ceeffc400b": [
+    "Back on pace ",
+    ["time"],
+    ". A throttled chat waits until then before its next message."
+  ],
+  "788b1ff48f84f272": "Throttle this chat",
+  "9d7614c2e55afab8": "Dismiss usage pace notice",
+  "044ec15c1bc548a5": ["Waiting for usage pace, ", ["time"]]
 }

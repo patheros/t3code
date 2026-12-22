@@ -25129,5 +25129,17 @@
   "9be79e2cd1d78d72": "Nie udało się wczytać tej wersji.",
   "9d6b5434e893cd47": "Plik nie istniał w tej turze.",
   "973a1feb2b6b5484": [["label"], ". Otwórz plik"],
-  "c60f18d6ebeec4ed": "Czytaj na głos, od zaznaczonego tekstu, jeśli jest"
+  "c60f18d6ebeec4ed": "Czytaj na głos, od zaznaczonego tekstu, jeśli jest",
+  "a822b1f3ba6b5441": "Wyłącz ograniczanie tempa",
+  "97367dc1493ec1c4": "Dopasuj do tempa użycia",
+  "237081c3029e827f": "Nie udało się zmienić ograniczania tempa",
+  "c7e6cc4a6cbac53b": [["provider"], " wyprzedza tempo użycia"],
+  "49b772ceeffc400b": [
+    "Powrót do tempa ",
+    ["time"],
+    ". Ograniczony czat czeka do tego czasu z następną wiadomością."
+  ],
+  "788b1ff48f84f272": "Ogranicz ten czat",
+  "9d7614c2e55afab8": "Zamknij powiadomienie o tempie użycia",
+  "044ec15c1bc548a5": ["Czeka na tempo użycia, ", ["time"]]
 }

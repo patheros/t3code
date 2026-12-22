@@ -404,6 +404,7 @@ import { useIncrementalTimelineEntries } from "../hooks/useIncrementalTimelineEn
 import { useRightPanelSurfaceClose } from "../hooks/useRightPanelSurfaceClose";
 import { ComposerBannerStack, type ComposerBannerStackItem } from "./chat/ComposerBannerStack";
 import { modelFallbackBannerItem } from "./chat/ComposerUsageLimits";
+import { usePaceBannerItem } from "./chat/PaceBanner";
 import { ComposerSurface } from "./chat/ComposerSurface";
 import { resolveThreadSyncPhase } from "../threadSync";
 import { hasAvailableCompactionProvider } from "./chat/compaction.logic";
@@ -3073,6 +3074,13 @@ export default function ChatView(props: ChatViewProps) {
     messages,
   );
   const threadHandoffBannerItem = useThreadHandoffBannerItem(activeThreadShell);
+  const pace = usePaceBannerItem({
+    threadRef: isServerThread ? routeThreadRef : null,
+    provider: activeProviderStatus,
+    model: activeUsageModel,
+    throttledThreadIds: serverConfig?.settings.throttledThreadIds,
+    timestampFormat,
+  });
   const composerBannerItems = (() => {
     const handoffItems = threadHandoffBannerItem === null ? [] : [threadHandoffBannerItem];
     const fallbackSelection = draftFallback?.selection;
@@ -3128,7 +3136,10 @@ export default function ChatView(props: ChatViewProps) {
       deriveProviderExtensionStatuses(serverProjection),
     );
     const extensionStatusItems = extensionStatusBanner === null ? [] : [extensionStatusBanner];
-    const usageLimitsItems = usageLimitsBanner === null ? [] : [usageLimitsBanner];
+    const usageLimitsItems = [
+      ...(usageLimitsBanner === null ? [] : [usageLimitsBanner]),
+      ...(pace.item === null ? [] : [pace.item]),
+    ];
     const projectCloneItems = projectCloneBannerItem === null ? [] : [projectCloneBannerItem];
     // An approval's feedback goes to that approval; the armed session waits for the next message.
     const freshSessionItems =
@@ -3709,6 +3720,7 @@ export default function ChatView(props: ChatViewProps) {
           timestampFormat={timestampFormat}
           onOpenThread={onOpenRelatedThreadStable}
           onImageExpand={onExpandDraftImage}
+          paceWaitUntil={pace.waitUntil}
         />
       </>
     ) : null;

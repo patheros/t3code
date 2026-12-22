@@ -17,6 +17,7 @@ import {
 import { canSnooze, effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 import {
   AuthOrchestrationOperateScope,
+  AuthSettingsWriteScope,
   type ScopedThreadRef,
   type ThreadId,
   type ContextMenuSource,
@@ -53,7 +54,9 @@ import {
   readThreadShell,
   useProjects,
 } from "../state/entities";
-import { usePrimaryEnvironmentId } from "../state/environments";
+import { readEnvironment, usePrimaryEnvironmentId } from "../state/environments";
+import { serverEnvironment } from "../state/server";
+import { useAtomCommand } from "../state/use-atom-command";
 import { readLocalApi } from "../localApi";
 import { settleAndAdvance, snoozeAndAdvance } from "../settleAndAdvance";
 import { configuredHostedAppUrl } from "../hostedPairing";
@@ -117,6 +120,9 @@ export function useThreadActionMenu(input: {
     reportFailure: false,
   });
   const handleNewThread = useNewThreadHandler();
+  const updateServerSettings = useAtomCommand(serverEnvironment.updateSettings, {
+    reportFailure: false,
+  });
   const confirmThreadDelete = useClientSettings((s) => s.confirmThreadDelete);
   const confirmThreadArchive = useClientSettings((s) => s.confirmThreadArchive);
   const timestampFormat = useClientSettings((s) => s.timestampFormat);
@@ -155,6 +161,13 @@ export function useThreadActionMenu(input: {
     const groups = joinableGroups([thread]);
     // The menu item the user reads decides the action, also when the pop-out closes meanwhile.
     const wasPoppedOut = isThreadPoppedOut(threadRef);
+    const throttledThreadIds = readEnvironment(threadRef.environmentId)?.serverConfig?.settings
+      .throttledThreadIds;
+    const isThrottled =
+      throttledThreadIds !== undefined &&
+      readEnvironmentScope(threadRef.environmentId, AuthSettingsWriteScope)
+        ? throttledThreadIds.includes(threadRef.threadId)
+        : undefined;
     const items = buildThreadActionMenuItems({
       canOperate: readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope),
       canTriage: threadTriagePermitted(threadRef.environmentId),
@@ -183,6 +196,7 @@ export function useThreadActionMenu(input: {
       canContinueElsewhere:
         threadCanStartHandoff(thread.handoff) && readCanMoveThreads(threadRef.environmentId),
       canTurnIntoProject: canTurnThreadIntoProject(threadRef),
+      ...(isThrottled === undefined ? {} : { isThrottled }),
       ...(shortcutLabel ? { shortcutLabel } : {}),
     });
     const run = async (action: ThreadActionMenuId) => {
@@ -311,6 +325,22 @@ export function useThreadActionMenu(input: {
             setThreadAutoSettle(threadRef, action === "auto-settle:enabled"),
           );
           return;
+        case "throttle": {
+          if (throttledThreadIds === undefined) return;
+          await reportFailure(m(msg("Failed to change throttling")), () =>
+            updateServerSettings({
+              environmentId: threadRef.environmentId,
+              input: {
+                patch: {
+                  throttledThreadIds: isThrottled
+                    ? throttledThreadIds.filter((id) => id !== threadRef.threadId)
+                    : [...throttledThreadIds, threadRef.threadId],
+                },
+              },
+            }),
+          );
+          return;
+        }
         case "rename":
           onStartRename?.();
           return;

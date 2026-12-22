@@ -14067,5 +14067,19 @@
   "1b13861d87a11059": "Det gick inte att söka efter en ny version på GitHub.",
   "7e1b33229af23313": "Tryck för att söka efter uppdateringar",
   "8f410498e65c8187": "Det finns en ny version av Pathwright på GitHub. Vill du ladda ner och installera den nu?",
-  "ef03c9f78491f668": "Pathwright är en inofficiell version baserad på källkoden för T3 Code. Den är inte knuten till, godkänd av eller underhållen av T3 Tools."
+  "ef03c9f78491f668": "Pathwright är en inofficiell version baserad på källkoden för T3 Code. Den är inte knuten till, godkänd av eller underhållen av T3 Tools.",
+  "4383d048ffb84306": "Begränsad till användningstakten. I takt skickas meddelanden direkt.",
+  "4077b43bd978993b": [
+    "Begränsad till användningstakten. Nästa meddelande väntar till ",
+    ["time"],
+    "."
+  ],
+  "7e32d205ecf88fb7": [
+    ["provider"],
+    " ligger före sin användningstakt. Tillbaka i takt ",
+    ["time"],
+    "."
+  ],
+  "a822b1f3ba6b5441": "Sluta begränsa takten",
+  "788b1ff48f84f272": "Begränsa den här chatten"
 }

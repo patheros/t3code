@@ -14254,5 +14254,19 @@
   "1b13861d87a11059": "Impossible de vérifier sur GitHub si une nouvelle version existe.",
   "7e1b33229af23313": "Touchez pour rechercher des mises à jour",
   "8f410498e65c8187": "Une nouvelle version de Pathwright est disponible sur GitHub. La télécharger et l’installer maintenant ?",
-  "ef03c9f78491f668": "Pathwright est une version non officielle basée sur le code source de T3 Code. Elle n’est ni affiliée à T3 Tools, ni approuvée ni maintenue par T3 Tools."
+  "ef03c9f78491f668": "Pathwright est une version non officielle basée sur le code source de T3 Code. Elle n’est ni affiliée à T3 Tools, ni approuvée ni maintenue par T3 Tools.",
+  "4383d048ffb84306": "Limité au rythme d'utilisation. Les messages partent tout de suite tant que le rythme est tenu.",
+  "4077b43bd978993b": [
+    "Limité au rythme d'utilisation. Le prochain message attend jusqu'à ",
+    ["time"],
+    "."
+  ],
+  "7e32d205ecf88fb7": [
+    ["provider"],
+    " est en avance sur son rythme d'utilisation. De retour au rythme ",
+    ["time"],
+    "."
+  ],
+  "a822b1f3ba6b5441": "Arrêter la limitation",
+  "788b1ff48f84f272": "Limiter cette discussion"
 }

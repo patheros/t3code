@@ -14007,5 +14007,10 @@
   "1b13861d87a11059": "Could not check GitHub for a new build.",
   "7e1b33229af23313": "Tap to check for updates",
   "8f410498e65c8187": "A new Pathwright build is on GitHub. Download and install it now?",
-  "ef03c9f78491f668": "Pathwright is an unofficial build based on the T3 Code source code. It is not affiliated with, endorsed by, or maintained by T3 Tools."
+  "ef03c9f78491f668": "Pathwright is an unofficial build based on the T3 Code source code. It is not affiliated with, endorsed by, or maintained by T3 Tools.",
+  "4383d048ffb84306": "Throttled to usage pace. Messages send right away while on pace.",
+  "4077b43bd978993b": ["Throttled to usage pace. The next message waits until ", ["time"], "."],
+  "7e32d205ecf88fb7": [["provider"], " is ahead of its usage pace. Back on pace ", ["time"], "."],
+  "a822b1f3ba6b5441": "Stop throttling",
+  "788b1ff48f84f272": "Throttle this chat"
 }

@@ -23539,5 +23539,17 @@
   "9be79e2cd1d78d72": "Diese Version konnte nicht geladen werden.",
   "9d6b5434e893cd47": "Die Datei existierte in diesem Zug noch nicht.",
   "973a1feb2b6b5484": [["label"], ". Datei öffnen"],
-  "c60f18d6ebeec4ed": "Vorlesen, ab dem markierten Text, falls vorhanden"
+  "c60f18d6ebeec4ed": "Vorlesen, ab dem markierten Text, falls vorhanden",
+  "a822b1f3ba6b5441": "Drosselung beenden",
+  "97367dc1493ec1c4": "An Nutzungstempo anpassen",
+  "237081c3029e827f": "Drosselung konnte nicht geändert werden",
+  "c7e6cc4a6cbac53b": [["provider"], " liegt über dem Nutzungstempo"],
+  "49b772ceeffc400b": [
+    "Wieder im Tempo ",
+    ["time"],
+    ". Ein gedrosselter Chat wartet bis dahin mit seiner nächsten Nachricht."
+  ],
+  "788b1ff48f84f272": "Diesen Chat drosseln",
+  "9d7614c2e55afab8": "Hinweis zum Nutzungstempo schließen",
+  "044ec15c1bc548a5": ["Wartet auf Nutzungstempo, ", ["time"]]
 }

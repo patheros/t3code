@@ -23572,5 +23572,17 @@
   "9be79e2cd1d78d72": "Impossible de charger cette version.",
   "9d6b5434e893cd47": "Le fichier n’existait pas à ce tour.",
   "973a1feb2b6b5484": [["label"], ". Ouvrir le fichier"],
-  "c60f18d6ebeec4ed": "Lire à voix haute, à partir du texte sélectionné s'il y en a"
+  "c60f18d6ebeec4ed": "Lire à voix haute, à partir du texte sélectionné s'il y en a",
+  "a822b1f3ba6b5441": "Arrêter la limitation",
+  "97367dc1493ec1c4": "Limiter au rythme d'utilisation",
+  "237081c3029e827f": "Impossible de modifier la limitation",
+  "c7e6cc4a6cbac53b": [["provider"], " est en avance sur son rythme d'utilisation"],
+  "49b772ceeffc400b": [
+    "De retour au rythme ",
+    ["time"],
+    ". Une discussion limitée attend jusque-là avant son prochain message."
+  ],
+  "788b1ff48f84f272": "Limiter cette discussion",
+  "9d7614c2e55afab8": "Ignorer l'avis de rythme d'utilisation",
+  "044ec15c1bc548a5": ["En attente du rythme d'utilisation, ", ["time"]]
 }

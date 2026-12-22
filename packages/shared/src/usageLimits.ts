@@ -880,11 +880,42 @@ export function paceOf(window: ServerProviderUsageWindow, now: number): LimitPac
   return elapsed === null ? null : paceOfShares(window.usedPercent, elapsed);
 }
 
+const PACE_MARGIN = 5;
+
 function paceOfShares(usedPercent: number, elapsed: number): LimitPace {
   const gap = usedPercent - elapsed * 100;
-  if (gap > 5) return "ahead";
-  if (gap < -5) return "under";
+  if (gap > PACE_MARGIN) return "ahead";
+  if (gap < -PACE_MARGIN) return "under";
   return "on";
+}
+
+/**
+ * While any 5-hour or weekly window of `limits` that covers `model` is ahead of pace, when the
+ * last of them is back on pace (`until`) and the latest of their resets, in epoch ms; null when
+ * none is ahead. A throttled chat's next turn waits until `until`.
+ */
+export function paceHold(
+  limits: ServerProviderUsageLimits | undefined,
+  model: string | null,
+  now: number,
+): { readonly until: number; readonly resetsAt: number } | null {
+  let until: number | null = null;
+  let resetsAtLatest = 0;
+  for (const window of limits?.windows ?? []) {
+    if (window.kind !== "session" && window.kind !== "weekly") continue;
+    if (model !== null && window.modelIds !== undefined && !window.modelIds.includes(model))
+      continue;
+    if (paceOf(window, now) !== "ahead") continue;
+    const resetsAt = resetMillis(window);
+    if (resetsAt === null || window.windowDurationMins === undefined) continue;
+    const length = window.windowDurationMins * MINUTE;
+    // Elapsed share catches up to the used share less the margin.
+    const onPaceAt = resetsAt - length + (length * (window.usedPercent - PACE_MARGIN)) / 100;
+    const at = Math.min(resetsAt, Math.max(now, onPaceAt));
+    until = Math.max(until ?? at, at);
+    resetsAtLatest = Math.max(resetsAtLatest, resetsAt);
+  }
+  return until === null ? null : { until, resetsAt: resetsAtLatest };
 }
 
 /** One redeemable reset as clients offer it; `input` already names the chosen credit. */

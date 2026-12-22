@@ -40,6 +40,7 @@ import * as Orchestrator from "./orchestration-v2/Orchestrator.ts";
 import * as ProviderRuntimeRecovery from "./orchestration-v2/ProviderRuntimeRecoveryService.ts";
 import * as ProviderSessionManager from "./orchestration-v2/ProviderSessionManager.ts";
 import * as ThreadLaunch from "./orchestration-v2/ThreadLaunchService.ts";
+import * as ThreadThrottle from "./orchestration-v2/ThreadThrottle.ts";
 import * as ThreadManagement from "./orchestration-v2/ThreadManagementService.ts";
 import * as ProjectService from "./project/ProjectService.ts";
 import * as GitVcsDriver from "./vcs/GitVcsDriver.ts";
@@ -712,7 +713,8 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
   yield* Effect.forkScoped(
     Effect.exit(startup).pipe(
       Effect.flatMap((startupExit) => {
-        if (Exit.isSuccess(startupExit)) return Effect.void;
+        if (Exit.isSuccess(startupExit))
+          return ThreadThrottle.wakeThrottledThreads(orchestrator.resumeQueuedRun);
         const error = new ServerRuntimeStartupError({
           mode: serverConfig.mode,
           host: serverConfig.host ?? null,

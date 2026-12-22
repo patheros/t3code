@@ -23473,5 +23473,17 @@
   "9be79e2cd1d78d72": "Não foi possível carregar esta versão.",
   "9d6b5434e893cd47": "O arquivo não existia neste turno.",
   "973a1feb2b6b5484": [["label"], ". Abrir arquivo"],
-  "c60f18d6ebeec4ed": "Ler em voz alta, a partir do texto selecionado, se houver"
+  "c60f18d6ebeec4ed": "Ler em voz alta, a partir do texto selecionado, se houver",
+  "a822b1f3ba6b5441": "Parar de limitar o ritmo",
+  "97367dc1493ec1c4": "Limitar ao ritmo de uso",
+  "237081c3029e827f": "Não foi possível alterar o limite de ritmo",
+  "c7e6cc4a6cbac53b": [["provider"], " está à frente do ritmo de uso"],
+  "49b772ceeffc400b": [
+    "Volta ao ritmo ",
+    ["time"],
+    ". Um chat limitado espera até lá antes da próxima mensagem."
+  ],
+  "788b1ff48f84f272": "Limitar este chat",
+  "9d7614c2e55afab8": "Dispensar aviso de ritmo de uso",
+  "044ec15c1bc548a5": ["Aguardando o ritmo de uso, ", ["time"]]
 }

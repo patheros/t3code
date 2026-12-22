@@ -59,6 +59,7 @@ import { toastManager } from "../ui/toast";
 import { m } from "../../i18n/messages";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
+import { formatUpcomingTimestamp } from "../../timestampFormat";
 import { AssistantCitationChip } from "./AssistantCitationChip";
 import { GuestMessageName } from "./guestMessageStyle";
 import { TimelineRowTimestamp } from "./TimelineRowParts";
@@ -115,6 +116,8 @@ export function QueuedRunsControl({
   readonly timestampFormat: TimestampFormat;
   readonly onOpenThread: (threadId: ThreadId, environmentId?: EnvironmentId) => void;
   readonly onImageExpand: (preview: ExpandedImagePreview) => void;
+  /** When a throttled chat's provider is back on its usage pace, while it is ahead. */
+  readonly paceWaitUntil?: number | null;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -387,6 +390,23 @@ export function QueuedRunsControl({
                         </SharedTooltipTrigger>
                       ),
                     )}
+                  </span>
+                ) : null}
+                {item.serverIndex === 0 &&
+                activeRun === null &&
+                props.paceWaitUntil != null &&
+                !isEditing ? (
+                  <span className="flex items-center gap-1 px-1">
+                    <Clock3Icon aria-hidden className="size-3" />
+                    {gt`Waiting for usage pace, ${{
+                      time: formatUpcomingTimestamp(
+                        new Date(props.paceWaitUntil).toISOString(),
+                        props.timestampFormat,
+                        undefined,
+                        undefined,
+                        messages,
+                      ),
+                    }}`}
                   </span>
                 ) : null}
                 {canSendRun(item.startsOwnTurn, item.stopBlocksPromotion) && !isEditing ? (

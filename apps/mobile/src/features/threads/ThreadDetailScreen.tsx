@@ -27,6 +27,7 @@ import {
 import { MissingWorkspaceCard } from "./ThreadWorkspaceSheet";
 import type { useMissingWorkspace } from "./useThreadWorkspace";
 import { UsageLimitRecoveryCard } from "./UsageLimitRecoveryCard";
+import { ThreadPaceCard } from "./ThreadPaceCard";
 import { threadHandoffClosesComposer } from "@t3tools/client-runtime/state/peerLinks";
 import { ThreadHandoffCard } from "./ThreadHandoffCard";
 import { useFocusEffect, useIsFocused, useNavigation } from "@react-navigation/native";
@@ -1921,6 +1922,18 @@ function ThreadDetailBody(
                       thread={props.selectedThread}
                       environmentId={props.environmentId}
                     />
+                    {props.draftMode ? null : (
+                      <ThreadPaceCard
+                        environmentId={props.environmentId}
+                        threadId={props.selectedThread.id}
+                        provider={props.serverConfig?.providers.find(
+                          (provider) =>
+                            provider.instanceId === props.selectedThread.modelSelection.instanceId,
+                        )}
+                        model={props.selectedThread.modelSelection.model}
+                        throttledThreadIds={props.serverConfig?.settings.throttledThreadIds}
+                      />
+                    )}
                     <ChildThreadApprovals
                       threadRef={props.selectedThreadDetailRef}
                       maxHeight={pendingUserInputMaxHeight}
