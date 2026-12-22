@@ -39,4 +39,23 @@ describe("threadMentionedFiles", () => {
       ["cards/drafts.md", true],
     ]);
   });
+
+  it("lists files the agent's replies link to, also paths with spaces", () => {
+    const files = threadMentionedFiles(
+      [
+        {
+          item: {
+            type: "assistant_message",
+            updatedAt: at(5),
+            text: "See [Ch 01](G:\\Drive\\Story\\Chapters\\Chapter 01.md), [notes](notes.md:4) and [site](https://example.com).",
+          },
+        },
+      ],
+      "G:\\Drive\\Story",
+    );
+    expect(files.map((file) => [file.path, file.changed])).toEqual([
+      ["notes.md", false],
+      ["Chapters/Chapter 01.md", false],
+    ]);
+  });
 });

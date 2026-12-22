@@ -1,6 +1,11 @@
 import type { OrchestrationV2TurnItem } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import { isAbsolutePath, workspaceRelativeFilePath } from "@t3tools/shared/path";
+import {
+  extractMarkdownLinkHrefs,
+  resolveMarkdownFileLink,
+  spacedPathLinkMatches,
+} from "@t3tools/shared/markdownLinks";
 import { collectToolFilePaths } from "@t3tools/shared/toolActivity";
 
 export interface ThreadMentionedFile {
@@ -18,9 +23,29 @@ interface MentionItem {
   readonly fileName?: string;
   readonly files?: ReadonlyArray<{ readonly path: string }>;
   readonly input?: unknown;
+  readonly text?: string;
 }
 
-function itemPaths(item: MentionItem): { paths: readonly string[]; changed: boolean } {
+/** Files the agent's reply links to, such as `[notes.md](/repo/notes.md)`. */
+function linkedPaths(text: string, workspaceRoot: string): string[] {
+  if (!text.includes("](")) return [];
+  // A path with spaces written without `<...>` would otherwise read as a link to its first word.
+  const spaced = spacedPathLinkMatches(text);
+  let rest = text;
+  for (const match of [...spaced].reverse()) {
+    rest = rest.slice(0, match.index) + rest.slice(match.index + match.length);
+  }
+  const hrefs = [...extractMarkdownLinkHrefs(rest), ...spaced.map((match) => `<${match.path}>`)];
+  return hrefs.flatMap((href) => {
+    const link = resolveMarkdownFileLink(href, workspaceRoot);
+    return link ? [link.position.path] : [];
+  });
+}
+
+function itemPaths(
+  item: MentionItem,
+  workspaceRoot: string,
+): { paths: readonly string[]; changed: boolean } {
   switch (item.type) {
     case "file_change":
       return {
@@ -35,6 +60,8 @@ function itemPaths(item: MentionItem): { paths: readonly string[]; changed: bool
       return { paths: (item.files ?? []).map((file) => file.path), changed: true };
     case "dynamic_tool":
       return { paths: collectToolFilePaths({ input: item.input }), changed: false };
+    case "assistant_message":
+      return { paths: linkedPaths(item.text ?? "", workspaceRoot), changed: false };
     default:
       return { paths: [], changed: false };
   }
@@ -47,7 +74,7 @@ function relativeTo(path: string, workspaceRoot: string): string | null {
   return relative.split("/").includes("..") ? null : relative;
 }
 
-/** Files the thread's agent read or changed, newest first. Paths outside the workspace are left out. */
+/** Files the thread's agent read, changed or linked to, newest first. Paths outside the workspace are left out. */
 export function threadMentionedFiles(
   items: ReadonlyArray<{ readonly item: MentionItem }>,
   workspaceRoot: string,
@@ -56,7 +83,7 @@ export function threadMentionedFiles(
   const byPath = new Map<string, { changed: boolean; lastAt: string }>();
   for (let index = items.length - 1; index >= 0; index -= 1) {
     const item = items[index]!.item;
-    const { paths, changed } = itemPaths(item);
+    const { paths, changed } = itemPaths(item, workspaceRoot);
     for (const raw of paths) {
       const path = relativeTo(raw, workspaceRoot);
       if (path === null || path === "." || path === "") continue;
