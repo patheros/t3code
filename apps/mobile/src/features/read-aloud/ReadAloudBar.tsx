@@ -1,4 +1,11 @@
-import { READ_ALOUD_SPEEDS, type EnvironmentId, type ThreadId } from "@t3tools/contracts";
+import { useAtomValue } from "@effect/atom-react";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import {
+  READ_ALOUD_SPEEDS,
+  type EnvironmentId,
+  type ScopedThreadRef,
+  type ThreadId,
+} from "@t3tools/contracts";
 import { useGT } from "gt-react-native";
 import { memo, useEffect, useSyncExternalStore } from "react";
 import { Pressable, View } from "react-native";
@@ -24,6 +31,8 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { alertReadAloudError } from "./ReadAloudButton";
 import { useReadAloudSettings } from "./useReadAloudSettings";
 import { readAloudController } from "./playback";
+import { environmentThreadShells } from "../../state/threads";
+import { useOpenLinkedThread } from "../threads/useOpenLinkedThread";
 import { getReadAloudAway, scrollToReadAloud, subscribeReadAloudAway } from "./readAloudFollow";
 
 // The same meter as web's player: newest level on the right, bars resting at a fifth.
@@ -35,9 +44,18 @@ const WAVEFORM_BAR_IDS = Array.from({ length: WAVEFORM_BAR_COUNT }, (_, index) =
 const SILENT_LEVELS: ReadonlyArray<number> = Array<number>(WAVEFORM_BAR_COUNT).fill(0);
 const BAR_SHAPE = { borderRadius: 22, borderCurve: "circular", overflow: "hidden" } as const;
 
+/** The thread a read-aloud id belongs to: `environment:thread:...`; null for the settings preview. */
+function readingThread(id: string) {
+  const [environmentId, threadId, rest] = id.split(":", 3);
+  return environmentId && threadId && rest !== undefined
+    ? scopeThreadRef(environmentId as EnvironmentId, threadId as ThreadId)
+    : null;
+}
+
 /**
- * Controls for the reply read aloud in this thread, above its composer while it is read: its
- * loudness, speed, pause and stop, and a way back to the word read once it is scrolled away.
+ * Controls for what is read aloud, above the composer while it is read: its loudness, speed,
+ * pause and stop, and a way back to the word read once it is scrolled away. Reading goes on when
+ * you leave its thread, so other threads show the bar too, with a way back to the one read.
  */
 export function ReadAloudBar(props: {
   readonly environmentId: EnvironmentId;
@@ -48,18 +66,21 @@ export function ReadAloudBar(props: {
     readAloudController.getSnapshot,
   );
   const id = state.id;
+  const thread = id ? readingThread(id) : null;
   if (
-    !id?.startsWith(`${props.environmentId}:${props.threadId}:`) ||
+    !id ||
+    !thread ||
     (state.status !== "loading" && state.status !== "playing" && state.status !== "paused")
   )
     return null;
+  const here = thread.environmentId === props.environmentId && thread.threadId === props.threadId;
   return (
     <Animated.View
       className="shrink-0 px-3 pb-2"
       entering={FadeInDown.duration(180)}
       exiting={FadeOut.duration(120)}
     >
-      <ReadAloudBarControls id={id} status={state.status} />
+      <ReadAloudBarControls id={id} status={state.status} elsewhere={here ? null : thread} />
     </Animated.View>
   );
 }
@@ -67,8 +88,9 @@ export function ReadAloudBar(props: {
 function ReadAloudBarControls(props: {
   readonly id: string;
   readonly status: "loading" | "playing" | "paused";
+  readonly elsewhere: ScopedThreadRef | null;
 }) {
-  const { id, status } = props;
+  const { id, status, elsewhere } = props;
   const gt = useGT();
   const savePreferences = useAtomCommand(saveMobilePreferences);
   const settings = useReadAloudSettings();
@@ -121,7 +143,9 @@ function ReadAloudBarControls(props: {
         )}
         {/* What it is doing; the way back to the word read takes its place once scrolled away. */}
         <View className="min-w-0 flex-1 flex-row items-center">
-          {away?.id === id ? (
+          {elsewhere ? (
+            <ReadingElsewhere thread={elsewhere} />
+          ) : away?.id === id ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={gt`Jump to current`}
@@ -183,6 +207,35 @@ function ReadAloudBarControls(props: {
         <BarButton label={gt`Stop reading`} icon="stop.fill" onPress={readAloudController.stop} />
       </View>
     </ComposerSurface>
+  );
+}
+
+function ReadingElsewhere(props: { readonly thread: ScopedThreadRef }) {
+  const gt = useGT();
+  const openThread = useOpenLinkedThread();
+  const title = useAtomValue(environmentThreadShells.threadShellAtom(props.thread))?.title;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={gt`Open the chat being read`}
+      className="h-11 min-w-0 shrink flex-row items-center gap-1 active:opacity-70"
+      onPress={() =>
+        openThread({
+          environmentId: String(props.thread.environmentId),
+          threadId: String(props.thread.threadId),
+        })
+      }
+    >
+      <SymbolView
+        name="arrow.up.right"
+        size={12}
+        tintColorClassName="accent-icon"
+        type="monochrome"
+      />
+      <Text className="min-w-0 shrink font-t3-medium text-sm text-foreground" numberOfLines={1}>
+        {title ?? gt`Another chat`}
+      </Text>
+    </Pressable>
   );
 }
 
