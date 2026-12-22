@@ -198,6 +198,12 @@ it("locates a spoken word by markdown range and by its repeats in the block", ()
   });
 });
 
+it("reads a path link with spaces as its file, not its path", () => {
+  expect(
+    readAloudText(String.raw`Saved in [Notes.md](G:\My Drive\Story\Notes.md), 6 on v2.`, true),
+  ).toBe("Saved in Story Notes.md, 6 on v2.");
+});
+
 it("cues a file's name and lines where its path holds them, and leaves out the words only said", () => {
   const markdown = "See [app.ts](src/app.ts#L12) and `lib/b.ts:10-20` to line 20 of app.ts";
   const speech = readAloudSpeech(markdown, false);

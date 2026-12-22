@@ -10,6 +10,7 @@ import {
   inlineCodeFilePathCandidate,
   isMarkdownFileLinkLabel,
   parseMarkdownFileLink,
+  spacedPathLinkMatches,
 } from "./markdownLinks.ts";
 import { fileBasename } from "./path.ts";
 
@@ -420,6 +421,48 @@ export function readAloudSpeech(
   };
   // A file's name and lines keep their place in its path. The words between them, such as
   // "line", are only said: they sit on the node's opening mark, which cues leave out.
+  // Renderers show `[name](C:\a b\name.md)` as a file link though markdown leaves it as text;
+  // it is said as that file, not as its path.
+  const spacedPathLinks = (node: RootContent & { value: string }): Run | undefined => {
+    const start = node.position?.start.offset;
+    const matches = spacedPathLinkMatches(node.value);
+    if (
+      start === undefined ||
+      matches.length === 0 ||
+      markdown.slice(start, start + node.value.length) !== node.value
+    )
+      return undefined;
+    const at = (from: number, to: number) => ({
+      position: {
+        start: { line: 0, column: 0, offset: start + from },
+        end: { line: 0, column: 0, offset: start + to },
+      },
+    });
+    const text = (from: number, to: number): Run =>
+      from < to
+        ? inline({ type: "text", value: node.value.slice(from, to), ...at(from, to) })
+        : added("");
+    const runs: Run[] = [];
+    let from = 0;
+    for (const match of matches) {
+      runs.push(text(from, match.index));
+      const file = match.image ? undefined : spokenFile(match.path);
+      runs.push(
+        match.image
+          ? added("")
+          : file
+            ? sayFile(file, at(match.index, match.index + match.length))
+            : located(
+                markdown,
+                node.value.slice(match.index, match.index + match.length),
+                at(match.index, match.index + match.length),
+              ),
+      );
+      from = match.index + match.length;
+    }
+    runs.push(text(from, node.value.length));
+    return concat(runs);
+  };
   const sayFile = (file: SpokenFile, node: Positioned): Run => {
     const words = fileWords(file);
     const start = node.position?.start.offset;
@@ -463,6 +506,10 @@ export function readAloudSpeech(
       if (bare) return padded(spread(spokenUrl(node.url), node));
     }
     if ("children" in node) return concat(node.children.map(inline));
+    if (node.type === "text") {
+      const linked = spacedPathLinks(node);
+      if (linked) return linked;
+    }
     if (node.type === "text" || node.type === "inlineCode") {
       const keys = sayAs(located(markdown, node.value, node), KEYS, sayKeys, named);
       const emoji = words.emoji;
