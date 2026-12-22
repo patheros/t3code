@@ -271,6 +271,14 @@ describe("wordsHast", () => {
     );
   });
 
+  it("links Obsidian wiki links to the notes they name, outside code", () => {
+    expect(
+      wordsHtml("See [[Chapter 01]], [[Notes/Plan#Goals|the plan]] and `[[Code]]`. ![[a.png]]"),
+    ).toBe(
+      '<p dir="ltr">See <span class="has-[[data-slot=context-chip-label]]:whitespace-nowrap"><a href="Chapter%2001.md">Chapter 01</a>,</span> <a href="Notes/Plan.md">the plan</a> and <span class="has-[[data-slot=context-chip-label]]:whitespace-nowrap"><code data-inline-code="" dir="ltr">[[Code]]</code>.</span> ![[a.png]]</p>',
+    );
+  });
+
   it("gives elements the source positions components read", () => {
     // A wide item's text is parsed again on its own, so its link has no place in the message.
     const markdown = "é [a](u)\n\n- [ ] task\n\n```sh\nls\n```\n\n-      [b](./b.ts)";

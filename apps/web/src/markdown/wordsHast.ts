@@ -14,7 +14,11 @@ import { expandGithubEmojiAliases } from "@t3tools/client-runtime/pull-request-m
 import { resolveChangeRequestMediaUrl } from "@t3tools/client-runtime/pull-request-references";
 import { expandIndentedCodeTabs } from "@t3tools/shared/markdownListIndentation";
 import { GITHUB_ALERT_MARKER } from "@t3tools/shared/markdownGithubAlerts";
-import { absoluteFilePathMatches, spacedPathLinkMatches } from "@t3tools/shared/markdownLinks";
+import {
+  absoluteFilePathMatches,
+  spacedPathLinkMatches,
+  wikiLinkMatches,
+} from "@t3tools/shared/markdownLinks";
 import {
   rehypeNormalizeLocalFileLinks,
   rehypePreserveImageSourceMeta,
@@ -784,6 +788,21 @@ function linkPaths(value: string, parts: ElementContent[]) {
  * there), absolute file paths, then a change request's references.
  */
 function linkText(value: string, walk: Walk): ElementContent[] | null {
+  const wikiLinks = wikiLinkMatches(value);
+  if (wikiLinks.length > 0) {
+    const parts: ElementContent[] = [];
+    const rest = (text: string) => {
+      if (text) parts.push(...(linkText(text, walk) ?? [{ type: "text", value: text }]));
+    };
+    let offset = 0;
+    for (const match of wikiLinks) {
+      rest(value.slice(offset, match.index));
+      parts.push(link(pathHref(match.path), match.label));
+      offset = match.index + match.length;
+    }
+    rest(value.slice(offset));
+    return parts;
+  }
   let parts: ElementContent[] = [];
   let offset = 0;
   for (const match of spacedPathLinkMatches(value)) {

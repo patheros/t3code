@@ -1,4 +1,11 @@
-import { settlePromise } from "@t3tools/client-runtime/state/runtime";
+import { executeAtomQuery, settlePromise } from "@t3tools/client-runtime/state/runtime";
+import {
+  needsWorkspaceBasenameLookup,
+  pickWorkspaceBasenameMatch,
+  WORKSPACE_BASENAME_LOOKUP_LIMIT,
+} from "@t3tools/client-runtime/workspace-basename-lookup";
+import { appAtomRegistry } from "../../state/atom-registry";
+import { projectEnvironment } from "../../state/projects";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { resolveMobileMarkdownMediaSource } from "../../lib/markdownMediaSource";
 import { getBrowseDirectoryPath } from "@t3tools/client-runtime/state/projects";
@@ -209,6 +216,35 @@ export function FileMarkdownPreview(props: {
     workspaceRoot: markdownDirectory,
     captured: props.captured,
   });
+  // A bare name, as Obsidian's `[[Note]]` writes it, opens the note beside this file, else the
+  // one file of that name elsewhere in the project.
+  const findNoteByName = async (name: string, beside: string) => {
+    const result = await executeAtomQuery(
+      appAtomRegistry,
+      projectEnvironment.searchEntries({
+        environmentId: props.environmentId,
+        input: {
+          cwd: props.cwd,
+          query: name,
+          kind: "file",
+          limit: WORKSPACE_BASENAME_LOOKUP_LIMIT,
+        },
+      }),
+      { reportFailure: false, reportDefect: false },
+    );
+    if (result._tag !== "Success") return beside;
+    const entries = result.value.entries;
+    const slashes = (path: string) => path.replaceAll("\\", "/");
+    if (
+      entries.some(
+        (entry) => slashes(resolveWorkspaceFilePath(props.cwd, entry.path)) === slashes(beside),
+      )
+    ) {
+      return beside;
+    }
+    const match = pickWorkspaceBasenameMatch(name, entries);
+    return match === null ? beside : resolveWorkspaceFilePath(props.cwd, match);
+  };
   const openMedia = (href: string, imageEmbed = false) => {
     const media = resolveMarkdownMediaPreview(href, {
       environmentId: props.environmentId,
@@ -222,15 +258,22 @@ export function FileMarkdownPreview(props: {
       if (props.captured || fileLink.kind !== "file") return false;
       const target = resolveMarkdownFileLinkPath(props.cwd, markdownDirectory, fileLink.path);
       if (target === null) return false;
-      const params = {
-        environmentId: String(props.environmentId),
-        path: fileRoutePathSegments(target),
-        ...(fileLink.line ? { line: String(fileLink.line) } : {}),
+      const openAt = (path: string) => {
+        const params = {
+          environmentId: String(props.environmentId),
+          path: fileRoutePathSegments(path),
+          ...(fileLink.line ? { line: String(fileLink.line) } : {}),
+        };
+        if (props.threadId) {
+          navigation.navigate("ThreadFile", { ...params, threadId: String(props.threadId) });
+        } else {
+          navigation.dispatch(StackActions.push("NewTaskFile", { ...params, cwd: props.cwd }));
+        }
       };
-      if (props.threadId) {
-        navigation.navigate("ThreadFile", { ...params, threadId: String(props.threadId) });
+      if (needsWorkspaceBasenameLookup(fileLink.path)) {
+        void findNoteByName(fileLink.path, target).then(openAt);
       } else {
-        navigation.dispatch(StackActions.push("NewTaskFile", { ...params, cwd: props.cwd }));
+        openAt(target);
       }
       return true;
     }

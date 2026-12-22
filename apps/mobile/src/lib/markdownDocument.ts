@@ -12,6 +12,7 @@ import {
   inlineCodeFilePathCandidate,
   parseMarkdownFileLink,
   spacedPathLinkMatches,
+  wikiLinkMatches,
 } from "@t3tools/shared/markdownLinks";
 import { isWindowsAbsolutePath } from "@t3tools/shared/path";
 import { hasRightToLeftLetter, textDirection } from "@t3tools/shared/textDirection";
@@ -642,10 +643,36 @@ function markdownWithSpacedPathDestinations(markdown: string): string {
   return applyMarkdownEdits(markdown, edits);
 }
 
+/** Writes Obsidian's `[[Note|text]]` as `[text](<Note.md>)`, outside code and links. */
+function markdownWithWikiLinks(markdown: string): string {
+  if (wikiLinkMatches(markdown).length === 0) return markdown;
+  const [, source] = splitLeadingBom(markdown);
+  const edits: MarkdownEdit[] = [];
+  const visit = (node: MarkdownNode) => {
+    if (node.type === "text") {
+      const start = node.position?.start.offset;
+      const end = node.position?.end.offset;
+      if (start === undefined || end === undefined) return;
+      for (const match of wikiLinkMatches(source.slice(start, end))) {
+        edits.push({
+          start: start + match.index,
+          end: start + match.index + match.length,
+          content: `[${match.label}](<${match.path}>)`,
+        });
+      }
+      return;
+    }
+    if (node.type === "link" || node.type === "linkReference") return;
+    if ("children" in node) node.children.forEach(visit);
+  };
+  visit(parse(markdown));
+  return applyMarkdownEdits(markdown, edits);
+}
+
 // HTML wrappers can expose Markdown that wasn't in the first AST, so normalize them first.
 function normalizedMarkdown(markdown: string): string {
   return markdownWithWindowsPathDestinations(
-    markdownWithSpacedPathDestinations(markdownWithHtml(markdown)),
+    markdownWithSpacedPathDestinations(markdownWithWikiLinks(markdownWithHtml(markdown))),
   );
 }
 

@@ -1225,3 +1225,32 @@ export function spacedPathLinkMatches(text: string): Array<{
     pathIndex: match.index + match[1]!.length + match[2]!.length + 3,
   }));
 }
+
+// Obsidian's `[[Note]]`, `[[Note#Heading]]` and `[[Note|shown text]]`. Embeds (`![[...]]`) stay text.
+const WIKI_LINK = /(!?)\[\[([^[\]|#\n]+)(#[^[\]|\n]*)?(?:\|([^[\]\n]+))?\]\]/g;
+
+/**
+ * Obsidian wiki links in text, each with the file it names: a name without an extension is a
+ * Markdown note. A bare name is found anywhere in the project, as Obsidian finds it in the vault.
+ */
+export function wikiLinkMatches(text: string): Array<{
+  readonly index: number;
+  readonly length: number;
+  readonly label: string;
+  readonly path: string;
+}> {
+  if (!text.includes("[[")) return [];
+  return [...text.matchAll(WIKI_LINK)].flatMap((match) => {
+    const target = match[2]!.trim();
+    if (match[1] === "!" || target === "") return [];
+    const name = target.slice(Math.max(target.lastIndexOf("/"), target.lastIndexOf("\\")) + 1);
+    return [
+      {
+        index: match.index,
+        length: match[0].length,
+        label: (match[4] ?? `${match[2]!}${match[3] ?? ""}`).trim(),
+        path: /\.[A-Za-z0-9]{1,8}$/.test(name) ? target : `${target}.md`,
+      },
+    ];
+  });
+}

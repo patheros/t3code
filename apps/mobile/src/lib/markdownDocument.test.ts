@@ -26,3 +26,11 @@ describe("bare URLs next to CJK text", () => {
     },
   );
 });
+
+describe("Obsidian wiki links", () => {
+  it("become links to the notes they name, outside code", () => {
+    expect(render("See [[Chapter 01]], [[Notes/Plan#Goals|the plan]] and `[[Code]]`.")).toBe(
+      "See [Chapter 01](<Chapter 01.md>), [the plan](<Notes/Plan.md>) and `[[Code]]`.",
+    );
+  });
+});
