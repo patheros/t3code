@@ -2,8 +2,8 @@ import { T, useGT } from "gt-react-native";
 
 import { Button } from "./Button";
 import * as Dialog from "./Dialog";
-import { createContext, useContext, useEffect, useEffectEvent, useRef } from "react";
-import { Modal, View } from "react-native";
+import { createContext, useContext, useEffect, useEffectEvent, useRef, useState } from "react";
+import { Modal, Pressable, View } from "react-native";
 import ImageViewing from "react-native-image-viewing";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -18,7 +18,9 @@ import type {
   ResolvedFilePreviewDocument,
 } from "./FilePreviewModal.types";
 import { FilePreviewSession } from "./FilePreviewSession";
+import { ImageFeedbackSheet } from "../ImageFeedbackSheet";
 import { MediaPreviewHeader } from "../MediaPreviewHeader";
+import { SymbolView } from "./AppSymbol";
 
 export type {
   FilePreviewItem,
@@ -162,13 +164,18 @@ function DocumentPreview(props: {
   );
 }
 
-type ImagePreviewProps = Pick<FilePreviewViewerProps, "onAttachFile"> & {
+type ImagePreviewProps = Pick<FilePreviewViewerProps, "onAttachFile" | "onImageNote"> & {
   readonly source: FilePreviewImages;
   readonly onRequestClose: () => void;
 };
 
 const ImagePreviewContext = createContext<
-  (ImagePreviewProps & { readonly getSaveImageSignal: () => AbortSignal }) | null
+  | (ImagePreviewProps & {
+      readonly getSaveImageSignal: () => AbortSignal;
+      readonly noted: ReadonlySet<number>;
+      readonly openFeedback: (index: number) => void;
+    })
+  | null
 >(null);
 
 // Keyed by page so swiping away clears the busy state and aborts pending share preparation.
@@ -193,6 +200,39 @@ function ImagePreviewPageHeader(header: { readonly imageIndex: number }) {
         closeAccessibilityLabel={gt`Close image`}
         onClose={props.onRequestClose}
       />
+    </View>
+  );
+}
+
+function ImagePreviewFooter(footer: { readonly imageIndex: number }) {
+  const props = useContext(ImagePreviewContext)!;
+  const gt = useGT();
+  const insets = useSafeAreaInsets();
+  const noted = props.noted.has(footer.imageIndex);
+  const count = props.source.images.length;
+  return (
+    <View
+      className="flex-row items-center gap-3 bg-black/70 px-4 pt-2"
+      style={{ paddingBottom: insets.bottom + 8 }}
+    >
+      <Text className="flex-1 text-sm text-white/70">
+        {count > 1 ? `${footer.imageIndex + 1} / ${count}` : ""}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={gt`Comment or draw on this image`}
+        disabled={!props.source.images[footer.imageIndex]?.uri}
+        onPress={() => props.openFeedback(footer.imageIndex)}
+        className="h-11 flex-row items-center gap-2 rounded-full bg-white/15 px-4"
+      >
+        <SymbolView
+          name={noted ? "checkmark.circle.fill" : "text.bubble"}
+          size={18}
+          tintColor="#ffffff"
+          type="monochrome"
+        />
+        <Text className="font-t3-medium text-white">{noted ? gt`Noted` : gt`Comment`}</Text>
+      </Pressable>
     </View>
   );
 }
@@ -223,8 +263,14 @@ function ImagePreview(props: ImagePreviewProps) {
     },
     [],
   );
+  const [noted, setNoted] = useState<ReadonlySet<number>>(new Set());
+  const [feedbackIndex, setFeedbackIndex] = useState<number | null>(null);
+  const { onImageNote, onAttachFile } = props;
+  const feedbackImage = feedbackIndex === null ? undefined : props.source.images[feedbackIndex];
   return (
-    <ImagePreviewContext value={{ ...props, getSaveImageSignal }}>
+    <ImagePreviewContext
+      value={{ ...props, getSaveImageSignal, noted, openFeedback: setFeedbackIndex }}
+    >
       <ImageViewing
         {...imageViewingProps(props.source)}
         visible
@@ -233,7 +279,20 @@ function ImagePreview(props: ImagePreviewProps) {
         swipeToCloseEnabled={false}
         doubleTapToZoomEnabled
         HeaderComponent={ImagePreviewHeader}
+        {...(onImageNote && onAttachFile ? { FooterComponent: ImagePreviewFooter } : {})}
       />
+      {feedbackIndex !== null && feedbackImage?.uri && onImageNote && onAttachFile ? (
+        <ImageFeedbackSheet
+          uri={feedbackImage.uri}
+          name={feedbackImage.name ?? `${feedbackIndex + 1}`}
+          onAttachFile={onAttachFile}
+          onAddNote={(note) => {
+            onImageNote(feedbackImage.name ?? `${feedbackIndex + 1}`, note);
+            setNoted((current) => new Set(current).add(feedbackIndex));
+          }}
+          onClose={() => setFeedbackIndex(null)}
+        />
+      ) : null}
     </ImagePreviewContext>
   );
 }
@@ -251,6 +310,7 @@ function AndroidFilePreview(props: FilePreviewViewerProps) {
         source={gallery}
         onRequestClose={props.onRequestClose}
         onAttachFile={props.onAttachFile}
+        onImageNote={props.onImageNote}
       />
     );
   return (

@@ -502,6 +502,7 @@ export interface ThreadFeedProps {
   readonly onUseArtifactTemplate?: (template: CodexArtifactTemplate) => void;
   readonly onCiteAssistantText?: (citation: AssistantCitation) => void;
   readonly onAttachPreviewFile?: AttachPreviewFile | undefined;
+  readonly onImageNote?: ((imageName: string, note: string) => void) | undefined;
 }
 
 const USER_MESSAGE_COPY_MENU_ACTIONS = [
@@ -5249,6 +5250,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
           source={expandedFile}
           onRequestClose={closeFilePreview}
           onAttachFile={props.onAttachPreviewFile}
+          onImageNote={props.onImageNote}
         />
         {Platform.OS === "ios" && savedToPhotos ? (
           <View

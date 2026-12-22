@@ -118,6 +118,7 @@ function ResolvedFilePreview(
     readonly onOpenError?: (error: unknown) => void;
     readonly onPresent: (isFinished: () => boolean) => void;
     readonly onAttachFile?: FilePreviewModalProps["onAttachFile"];
+    readonly onImageNote?: FilePreviewModalProps["onImageNote"];
   },
 ) {
   const gt = useGT();
@@ -185,6 +186,7 @@ function ResolvedFilePreview(
         source={{ kind: "image", images, selectedIndex }}
         onRequestClose={props.onRequestClose}
         onAttachFile={props.onAttachFile}
+        onImageNote={props.onImageNote}
         onPresent={props.onPresent}
         {...(props.onOpenError ? { onOpenError: props.onOpenError } : {})}
       />
@@ -286,6 +288,7 @@ export function FilePreviewSession(props: FilePreviewModalProps & FilePreviewSes
       progressiveGallery={props.progressiveGallery}
       Viewer={props.Viewer}
       onAttachFile={props.onAttachFile}
+      onImageNote={props.onImageNote}
       onPresent={onPresent}
       {...(props.onOpenError ? { onOpenError: props.onOpenError } : {})}
     />

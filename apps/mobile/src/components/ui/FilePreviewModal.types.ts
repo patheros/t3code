@@ -48,6 +48,8 @@ export interface FilePreviewModalProps {
   readonly onRequestClose: () => void;
   readonly onOpenError?: (error: unknown) => void;
   readonly onAttachFile?: AttachPreviewFile | undefined;
+  /** Android: notes on one image go to the chat draft; a marked-up copy goes through onAttachFile. */
+  readonly onImageNote?: ((imageName: string, note: string) => void) | undefined;
 }
 
 /** A platform's viewer for one presentation, once FilePreviewSession has resolved it. */
@@ -56,6 +58,7 @@ export interface FilePreviewViewerProps {
   readonly onRequestClose: () => void;
   readonly onOpenError?: (error: unknown) => void;
   readonly onAttachFile?: AttachPreviewFile | undefined;
+  readonly onImageNote?: FilePreviewModalProps["onImageNote"];
   /** Called once the viewer hands its file to a native presentation, with a check for its close. */
   readonly onPresent?: (isFinished: () => boolean) => void;
 }

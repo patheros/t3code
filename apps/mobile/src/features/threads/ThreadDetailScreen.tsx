@@ -150,6 +150,7 @@ import { collectProviderUsageLimits } from "@t3tools/shared/usageLimits";
 import type { ComposerEditorHandle } from "../../components/ComposerEditor";
 import type { StatusTone } from "../../components/StatusPill";
 import {
+  appendComposerDraftLine,
   captureComposerDraftInsertion,
   getComposerDraftSnapshot,
   setFreshSessionPending,
@@ -1535,6 +1536,17 @@ function ThreadDetailBody(
     composerEditorRef.current?.blur();
   };
 
+  const canAttachPreviewFile =
+    props.canOperateThread &&
+    !isProviderSubagent &&
+    !composerSlotHidden &&
+    !props.isSavingQueuedEdit &&
+    props.composerDraftKey !== null;
+  const handleImageNote = (imageName: string, note: string) => {
+    if (props.composerDraftKey !== null)
+      appendComposerDraftLine(props.composerDraftKey, `${imageName}: ${note}`);
+  };
+
   const canCiteAssistantText =
     props.composerDraftKey !== null &&
     !isProviderSubagent &&
@@ -1754,12 +1766,11 @@ function ThreadDetailBody(
                     skills={selectedProviderSkills}
                     onCiteAssistantText={canCiteAssistantText ? handleCiteAssistantText : undefined}
                     onAttachPreviewFile={
-                      props.canOperateThread &&
-                      !isProviderSubagent &&
-                      !composerSlotHidden &&
-                      !props.isSavingQueuedEdit &&
-                      props.composerDraftKey !== null
-                        ? props.onAttachPreviewFile
+                      canAttachPreviewFile ? props.onAttachPreviewFile : undefined
+                    }
+                    onImageNote={
+                      canAttachPreviewFile && props.composerDraftKey !== null
+                        ? handleImageNote
                         : undefined
                     }
                     onUseArtifactTemplate={handleUseArtifactTemplate}

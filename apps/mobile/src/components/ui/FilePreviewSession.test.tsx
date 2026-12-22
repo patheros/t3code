@@ -38,6 +38,8 @@ vi.mock("../../lib/attachmentDownload", () => ({
 vi.mock("../../lib/previewPresentation", () => ({ usePreviewPresentation: () => {} }));
 vi.mock("./Dialog", () => ({ alert: harness.alert }));
 vi.mock("./Button", () => ({ Button: () => null }));
+vi.mock("../ImageFeedbackSheet", () => ({ ImageFeedbackSheet: () => null }));
+vi.mock("./AppSymbol", () => ({ SymbolView: () => null }));
 vi.mock("./SheetHeader", () => ({ SheetHeader: () => null }));
 vi.mock("./AppText", () => ({ AppText: () => null }));
 vi.mock("../PdfPreview", () => import("../PdfPreview.android"));
