@@ -11,6 +11,7 @@ import { openAttachmentInViewer } from "../../lib/attachmentDownload";
 import { nativeSvgPreviewUri } from "../../lib/svgDataUrl";
 import { useRefreshAssetUrl } from "../../state/assets";
 import { useMediaActions } from "../../state/mediaActions";
+import { useRotationUnlocked } from "../../lib/useRotationUnlocked";
 import type {
   FilePreviewImages,
   FilePreviewModalProps,
@@ -299,6 +300,7 @@ function ImagePreview(props: ImagePreviewProps) {
 
 function AndroidFilePreview(props: FilePreviewViewerProps) {
   const { source } = props;
+  useRotationUnlocked();
   if (source.kind === "pdf") return <PdfDocumentPreview {...props} source={source} />;
   if (source.kind !== "image") return <DocumentPreview {...props} source={source} />;
   const selected = source.images[source.selectedIndex]!;

@@ -37,6 +37,11 @@ class T3NativeControlsModule : Module() {
       controller.isAppearanceLightNavigationBars = light
     }.runOnQueue(Queues.MAIN)
 
+    AsyncFunction("setRotationUnlocked") { unlocked: Boolean ->
+      val activity = appContext.currentActivity ?: return@AsyncFunction
+      T3RotationOverride.set(activity, unlocked)
+    }.runOnQueue(Queues.MAIN)
+
     Function("is24HourFormat") {
       val context = appContext.reactContext ?: error("The app is not active.")
       DateFormat.is24HourFormat(context)

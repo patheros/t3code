@@ -39,6 +39,7 @@ vi.mock("../../lib/previewPresentation", () => ({ usePreviewPresentation: () => 
 vi.mock("./Dialog", () => ({ alert: harness.alert }));
 vi.mock("./Button", () => ({ Button: () => null }));
 vi.mock("../ImageFeedbackSheet", () => ({ ImageFeedbackSheet: () => null }));
+vi.mock("../../lib/useRotationUnlocked", () => ({ useRotationUnlocked: () => {} }));
 vi.mock("./AppSymbol", () => ({ SymbolView: () => null }));
 vi.mock("./SheetHeader", () => ({ SheetHeader: () => null }));
 vi.mock("./AppText", () => ({ AppText: () => null }));

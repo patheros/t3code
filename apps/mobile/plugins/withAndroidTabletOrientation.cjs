@@ -1,6 +1,7 @@
 const { AndroidConfig, withAndroidManifest, withMainActivity } = require("expo/config-plugins");
 
 // FULL_USER respects rotation lock. Foldables change smallestScreenWidthDp without recreating the activity.
+// Phones stay portrait except while a screen (the image viewer) unlocks rotation via T3RotationOverride.
 
 const ORIENTATION_METHODS = `
   // Applied in onCreate and re-applied on fold/unfold; added by
@@ -11,7 +12,9 @@ const ORIENTATION_METHODS = `
   }
 
   private fun applyTabletOrientation() {
-    requestedOrientation = if (resources.configuration.smallestScreenWidthDp >= 600) {
+    requestedOrientation = if (
+      T3RotationOverride.unlocked || resources.configuration.smallestScreenWidthDp >= 600
+    ) {
       ActivityInfo.SCREEN_ORIENTATION_FULL_USER
     } else {
       ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
@@ -48,7 +51,7 @@ module.exports = function withAndroidTabletOrientation(config) {
       contents = insertAfter(
         contents,
         "import android.os.Bundle",
-        "\nimport android.content.pm.ActivityInfo\nimport android.content.res.Configuration",
+        "\nimport android.content.pm.ActivityInfo\nimport android.content.res.Configuration\nimport expo.modules.t3nativecontrols.T3RotationOverride",
         "the android.os.Bundle import",
       );
       contents = insertAfter(

@@ -250,7 +250,10 @@ export function ImageFeedbackSheet(props: {
         </View>
         <View
           className="flex-1 overflow-hidden"
-          onLayout={(event) => setBox(event.nativeEvent.layout)}
+          onLayout={(event) => {
+            setBox(event.nativeEvent.layout);
+            setZoom(FIT);
+          }}
           onStartShouldSetResponder={() => true}
           onMoveShouldSetResponder={() => true}
           onResponderTerminationRequest={() => false}
