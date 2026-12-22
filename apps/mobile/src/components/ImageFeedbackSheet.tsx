@@ -24,7 +24,33 @@ const INK = ["#ff3b30", "#ffd60a", "#32d7ff"] as const;
 interface Stroke {
   readonly id: number;
   readonly color: string;
+  readonly width: number;
   readonly points: string;
+}
+
+interface View2D {
+  readonly scale: number;
+  readonly x: number;
+  readonly y: number;
+}
+
+const FIT: View2D = { scale: 1, x: 0, y: 0 };
+const MAX_ZOOM = 8;
+
+interface Pinch {
+  readonly distance: number;
+  /** The frame point under the fingers' midpoint when the pinch began. */
+  readonly anchor: { readonly x: number; readonly y: number };
+}
+
+type Touches = GestureResponderEvent["nativeEvent"]["touches"];
+
+function spread(touches: Touches) {
+  const [a, b] = [touches[0]!, touches[1]!];
+  return {
+    distance: Math.hypot(a.locationX - b.locationX, a.locationY - b.locationY),
+    mid: { x: (a.locationX + b.locationX) / 2, y: (a.locationY + b.locationY) / 2 },
+  };
 }
 
 /** Fits the image inside the box, keeping its shape. */
@@ -58,6 +84,8 @@ export function ImageFeedbackSheet(props: {
   const [busy, setBusy] = useState(false);
   const svg = useRef<Svg>(null);
   const drawing = useRef<string | null>(null);
+  const pinch = useRef<Pinch | null>(null);
+  const [zoom, setZoom] = useState<View2D>(FIT);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reads the image's pixel size from the platform
   useEffect(() => {
@@ -71,23 +99,66 @@ export function ImageFeedbackSheet(props: {
   }, [props.uri]);
 
   const frame = box && size ? fitImage(box, size) : null;
-  const toImage = (x: number, y: number) =>
-    frame && size
-      ? `${Math.round((x * size.width) / frame.width)} ${Math.round((y * size.height) / frame.height)}`
-      : "0 0";
+  // Frame point (unzoomed) under a point in the box; the zoom scales around the frame's center.
+  const toFrame = (x: number, y: number) => {
+    if (!frame) return { x: 0, y: 0 };
+    const cx = frame.left + frame.width / 2;
+    const cy = frame.top + frame.height / 2;
+    return {
+      x: (x - cx - zoom.x) / zoom.scale + frame.width / 2,
+      y: (y - cy - zoom.y) / zoom.scale + frame.height / 2,
+    };
+  };
+  const toImage = (x: number, y: number) => {
+    if (!frame || !size) return "0 0";
+    const at = toFrame(x, y);
+    return `${Math.round((at.x * size.width) / frame.width)} ${Math.round((at.y * size.height) / frame.height)}`;
+  };
+  const baseWidth = size ? Math.max(size.width, size.height) / 160 : 4;
 
-  const startStroke = (event: GestureResponderEvent) => {
+  const startTouch = (event: GestureResponderEvent) => {
     Keyboard.dismiss();
+    if (event.nativeEvent.touches.length > 1) return;
     const at = toImage(event.nativeEvent.locationX, event.nativeEvent.locationY);
-    const stroke = { id: event.nativeEvent.timestamp, color, points: `M${at} L${at}` };
+    const stroke = {
+      id: event.nativeEvent.timestamp,
+      color,
+      width: baseWidth / zoom.scale,
+      points: `M${at} L${at}`,
+    };
     drawing.current = stroke.points;
     setStrokes((current) => [...current, stroke]);
   };
-  const extendStroke = (event: GestureResponderEvent) => {
+  const moveTouch = (event: GestureResponderEvent) => {
+    const { touches } = event.nativeEvent;
+    if (touches.length > 1) return pinchTo(touches);
     if (drawing.current === null) return;
     drawing.current += ` L${toImage(event.nativeEvent.locationX, event.nativeEvent.locationY)}`;
     const points = drawing.current;
     setStrokes((current) => [...current.slice(0, -1), { ...current[current.length - 1]!, points }]);
+  };
+  // A second finger turns the gesture into zoom and pan, dropping the stroke it began.
+  const pinchTo = (touches: Touches) => {
+    if (!frame) return;
+    const { distance, mid } = spread(touches);
+    if (pinch.current === null) {
+      if (drawing.current !== null) setStrokes((current) => current.slice(0, -1));
+      drawing.current = null;
+      pinch.current = { distance: distance / zoom.scale, anchor: toFrame(mid.x, mid.y) };
+      return;
+    }
+    const scale = Math.min(MAX_ZOOM, Math.max(1, distance / pinch.current.distance));
+    if (scale === 1) return setZoom(FIT);
+    const { anchor } = pinch.current;
+    setZoom({
+      scale,
+      x: mid.x - frame.left - frame.width / 2 - scale * (anchor.x - frame.width / 2),
+      y: mid.y - frame.top - frame.height / 2 - scale * (anchor.y - frame.height / 2),
+    });
+  };
+  const endTouch = () => {
+    drawing.current = null;
+    pinch.current = null;
   };
 
   const markedCopy = () =>
@@ -121,8 +192,6 @@ export function ImageFeedbackSheet(props: {
       setBusy(false);
     }
   };
-
-  const strokeWidth = size ? Math.max(size.width, size.height) / 160 : 4;
 
   return (
     <Modal
@@ -179,23 +248,27 @@ export function ImageFeedbackSheet(props: {
             <SymbolView name="xmark" size={20} tintColor="#ffffff" type="monochrome" />
           </Pressable>
         </View>
-        <View className="flex-1" onLayout={(event) => setBox(event.nativeEvent.layout)}>
+        <View
+          className="flex-1 overflow-hidden"
+          onLayout={(event) => setBox(event.nativeEvent.layout)}
+          onStartShouldSetResponder={() => true}
+          onMoveShouldSetResponder={() => true}
+          onResponderTerminationRequest={() => false}
+          onResponderGrant={startTouch}
+          onResponderMove={moveTouch}
+          onResponderRelease={endTouch}
+          onResponderTerminate={endTouch}
+        >
           {frame && size ? (
             <View
-              onStartShouldSetResponder={() => true}
-              onMoveShouldSetResponder={() => true}
-              onResponderTerminationRequest={() => false}
-              onResponderGrant={startStroke}
-              onResponderMove={extendStroke}
-              onResponderRelease={() => {
-                drawing.current = null;
-              }}
+              pointerEvents="none"
               style={{
                 position: "absolute",
                 left: frame.left,
                 top: frame.top,
                 width: frame.width,
                 height: frame.height,
+                transform: [{ translateX: zoom.x }, { translateY: zoom.y }, { scale: zoom.scale }],
               }}
             >
               <Svg
@@ -210,7 +283,7 @@ export function ImageFeedbackSheet(props: {
                     key={stroke.id}
                     d={stroke.points}
                     stroke={stroke.color}
-                    strokeWidth={strokeWidth}
+                    strokeWidth={stroke.width}
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     fill="none"
