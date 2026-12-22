@@ -126,6 +126,9 @@ import {
 import { FileBreadcrumbs } from "./FileBreadcrumbs";
 import { breadcrumbPathOf, retainedBreadcrumbTrail, trailChildOf } from "./filePath";
 import { ChunkedMarkdown } from "./ChunkedMarkdown";
+import { maskMarkdownFrontmatter } from "@t3tools/shared/markdownFrontmatter";
+import { FileReadAloudButton, fileReadAloudId } from "./FileReadAloudButton";
+import { toastReadAloudError } from "../chat/ReadAloudButton";
 import { createPositionMemory, PreviewPositionKey, previewPositionKey } from "./previewPosition";
 import { splitMarkdown } from "@t3tools/shared/markdownChunks";
 import {
@@ -1412,6 +1415,7 @@ function RenderedMarkdownSurface({
   readOnly,
   onPendingChange,
   changedTexts,
+  readAloudId,
 }: Omit<
   EditableFileSurfaceProps,
   | "resolvedTheme"
@@ -1427,7 +1431,9 @@ function RenderedMarkdownSurface({
   readOnly: boolean;
   workspaceMutationId: string | null;
   changedTexts: ReadonlyArray<string> | undefined;
+  readAloudId: string | undefined;
 }) {
+  const gt = useGT();
   const saveTarget = { environmentId, cwd, relativePath };
   useFileSaveSession(saveTarget, onPendingChange);
   const math = useClientSettings((settings) => settings.mathRenderingEnabled);
@@ -1462,6 +1468,8 @@ function RenderedMarkdownSurface({
         threadRef={threadRef}
         workspaceMutationId={workspaceMutationId}
         onTaskListChange={onTaskListChange}
+        readAloudId={readAloudId}
+        onReadAloudError={(id) => toastReadAloudError(id, gt`Could not read aloud`)}
       />
     </div>
   );
@@ -1724,6 +1732,15 @@ function FilePreviewPanelContent({
     !renderMermaid &&
     !(isMarkdown && renderMarkdown) &&
     !(tableDelimiter && renderTable);
+  const readAloudId =
+    relativePath !== null && attachment === undefined
+      ? fileReadAloudId(threadRef.environmentId, threadRef.threadId, relativePath)
+      : undefined;
+  // Only the rendered preview reads aloud: it is where words highlight and a click reads on.
+  const readAloudMarkdown =
+    isMarkdown && renderMarkdown && !shownVersion && file.data && file.data.contents.trim()
+      ? maskMarkdownFrontmatter(file.data.contents)
+      : null;
   const copyableContents =
     previewPath !== null &&
     !isMedia &&
@@ -1999,6 +2016,9 @@ function FilePreviewPanelContent({
             >
               <WrapTextIcon className="size-3.5" />
             </FileSurfaceAction>
+          ) : null}
+          {readAloudMarkdown !== null && readAloudId !== undefined ? (
+            <FileReadAloudButton id={readAloudId} markdown={readAloudMarkdown} />
           ) : null}
           {canToggleRendered && renderedMode ? (
             <FileSurfaceAction
@@ -2277,6 +2297,7 @@ function FilePreviewPanelContent({
                 }
                 onPendingChange={handlePendingChange}
                 changedTexts={lastChange?.texts}
+                readAloudId={readAloudId}
               />
             ) : tableDelimiter && renderTable ? (
               <DelimitedTablePreview

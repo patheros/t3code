@@ -23571,5 +23571,6 @@
   "b840360edbb64d6b": "Restaurer cette version",
   "9be79e2cd1d78d72": "Impossible de charger cette version.",
   "9d6b5434e893cd47": "Le fichier n’existait pas à ce tour.",
-  "973a1feb2b6b5484": [["label"], ". Ouvrir le fichier"]
+  "973a1feb2b6b5484": [["label"], ". Ouvrir le fichier"],
+  "c60f18d6ebeec4ed": "Lire à voix haute, à partir du texte sélectionné s'il y en a"
 }

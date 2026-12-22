@@ -51,12 +51,33 @@ export function ReadAloudMarkdownText(
       readonly id: string;
       readonly markdown: string;
       readonly readable: boolean;
+      /**
+       * A file reads as one text but renders in pieces: this view shows `markdown` from
+       * `offset` of `document`, the text read, so its offsets are shifted by `offset`.
+       */
+      readonly piece?: { readonly offset: number; readonly document: string };
     };
   },
 ) {
   const { readAloud, ...markdownProps } = props;
   const settings = useReadAloudSettings();
-  const highlight = useReadAloudHighlight(readAloud.id);
+  const offset = readAloud.piece?.offset ?? 0;
+  const readText = readAloud.piece?.document ?? readAloud.markdown;
+  const read = useReadAloudHighlight(readAloud.id);
+  const highlight =
+    !read || !readAloud.piece
+      ? read
+      : read.block.start < offset || read.block.start >= offset + readAloud.markdown.length
+        ? null
+        : {
+            ...read,
+            block: {
+              ...read.block,
+              start: read.block.start - offset,
+              end: read.block.end - offset,
+            },
+            word: { ...read.word, start: read.word.start - offset, end: read.word.end - offset },
+          };
   const reading = useSyncExternalStore(readAloudController.subscribe, () =>
     readAloudController.isReading(readAloud.id),
   );
@@ -102,8 +123,8 @@ export function ReadAloudMarkdownText(
                 const moved = !place
                   ? null
                   : place.word
-                    ? readAloudController.seek(readAloud.id, place.from)
-                    : readAloudController.jump(readAloud.id, place.from);
+                    ? readAloudController.seek(readAloud.id, place.from + offset)
+                    : readAloudController.jump(readAloud.id, place.from + offset);
                 void moved?.then(() => alertReadAloudError(readAloud.id, gt`Could not read aloud`));
               }
             : undefined
@@ -116,12 +137,12 @@ export function ReadAloudMarkdownText(
                 });
                 void (
                   from === null
-                    ? readAloudController.start(readAloud.id, readAloud.markdown, settings)
+                    ? readAloudController.start(readAloud.id, readText, settings)
                     : readAloudController.start(
                         readAloud.id,
-                        readAloud.markdown,
+                        readText,
                         settings,
-                        from,
+                        from + offset,
                         true,
                       )
                 ).then(() => alertReadAloudError(readAloud.id, gt`Could not read aloud`));
@@ -134,7 +155,10 @@ export function ReadAloudMarkdownText(
                 const part = readAloudTableSource(readAloud.markdown, shown, start, read);
                 if (!part) return;
                 void readAloudController
-                  .start(readAloud.id, readAloud.markdown, settings, undefined, false, false, part)
+                  .start(readAloud.id, readText, settings, undefined, false, false, {
+                    ...part,
+                    at: part.at + offset,
+                  })
                   .then(() => alertReadAloudError(readAloud.id, gt`Could not read aloud`));
               }
             : undefined

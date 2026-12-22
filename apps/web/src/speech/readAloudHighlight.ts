@@ -38,7 +38,44 @@ const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home
  */
 const MATH_SELECTOR = "[data-markdown-math]";
 
-const roots = new Map<string, HTMLElement>();
+/**
+ * The elements that render message `id`. A file's preview renders in pieces, each showing the
+ * text read from `offset` on as its own `markdown`, so offsets inside a piece are its own.
+ */
+interface ReadAloudRoot {
+  readonly element: HTMLElement;
+  readonly offset: number;
+  readonly markdown: string | undefined;
+}
+const roots = new Map<string, ReadAloudRoot[]>();
+
+/** The root showing markdown offset `at` of message `id`; a whole reply has one. */
+function rootAt(id: string, at: number) {
+  let found: ReadAloudRoot | undefined;
+  for (const root of roots.get(id) ?? []) {
+    if (!root.element.isConnected || root.offset > at) continue;
+    if (root.markdown !== undefined && at >= root.offset + root.markdown.length) continue;
+    if (!found || root.offset >= found.offset) found = root;
+  }
+  return found;
+}
+
+function rootHolding(id: string, node: Node) {
+  return roots.get(id)?.find((root) => root.element.isConnected && root.element.contains(node));
+}
+
+const shifted = (highlight: ReadAloudHighlight, by: number): ReadAloudHighlight =>
+  by === 0
+    ? highlight
+    : {
+        ...highlight,
+        block: {
+          ...highlight.block,
+          start: highlight.block.start - by,
+          end: highlight.block.end - by,
+        },
+        word: { ...highlight.word, start: highlight.word.start - by, end: highlight.word.end - by },
+      };
 let highlights: {
   readonly block: Highlight;
   readonly word: Highlight;
@@ -108,7 +145,10 @@ const supported = () =>
  * A ref for the element that renders message `id`'s markdown. Rows mount and unmount as the
  * timeline virtualizes, so the highlight is painted again whenever the row returns.
  */
-export function readAloudHighlightRoot(id: string) {
+export function readAloudHighlightRoot(
+  id: string,
+  piece?: { readonly offset: number; readonly markdown: string },
+) {
   return (element: HTMLElement | null) => {
     if (!element || !supported()) return;
     if (!highlights) {
@@ -123,10 +163,17 @@ export function readAloudHighlightRoot(id: string) {
       readAloudController.subscribe(markReading);
       markReading();
     }
-    roots.set(id, element);
+    const root: ReadAloudRoot = {
+      element,
+      offset: piece?.offset ?? 0,
+      markdown: piece?.markdown,
+    };
+    roots.set(id, [...(roots.get(id) ?? []).filter((entry) => entry.element !== element), root]);
     paint();
     return () => {
-      if (roots.get(id) === element) roots.delete(id);
+      const rest = roots.get(id)?.filter((entry) => entry !== root) ?? [];
+      if (rest.length) roots.set(id, rest);
+      else roots.delete(id);
     };
   };
 }
@@ -172,12 +219,12 @@ function markReading() {
 
 function paint() {
   if (!highlights) return;
-  const highlight = readAloudController.getHighlight();
+  const reading = readAloudController.getHighlight();
   highlights.block.clear();
   highlights.word.clear();
   for (const element of tinted) delete element.dataset.readAloud;
   tinted = [];
-  if (!highlight) {
+  if (!reading) {
     readingId = null;
     alignedBlock = null;
     readingRange = null;
@@ -186,12 +233,15 @@ function paint() {
     measureAway();
     return;
   }
-  if (highlight.id !== readingId) {
-    readingId = highlight.id;
+  if (reading.id !== readingId) {
+    readingId = reading.id;
     userScrolledAt = null;
   }
-  const root = roots.get(highlight.id);
-  const found = root?.isConnected ? blockElement(root, highlight) : null;
+  const entry = rootAt(reading.id, reading.block.start);
+  const root = entry?.element;
+  const highlight = shifted(reading, entry?.offset ?? 0);
+  const markdown = entry?.markdown ?? readAloudController.getReadingMarkdown(reading.id);
+  const found = root?.isConnected ? blockElement(root, highlight, markdown) : null;
   const block = found?.element;
   // A word spoken for a formula has no cue: the formula is tinted as one word.
   const formula =
@@ -204,7 +254,7 @@ function paint() {
       tint(formula, "word");
       readingRange = document.createRange();
       readingRange.selectNode(formula);
-      watchScroller(formula.closest<HTMLElement>(".messages-timeline-scroll"));
+      watchScroller(scrollerOf(formula));
       follow(readingRange);
     }
     return measureAway();
@@ -235,14 +285,18 @@ function paint() {
     tint(formula, "word");
     formulaRange.selectNode(formula);
   }
-  watchScroller(block.closest<HTMLElement>(".messages-timeline-scroll"));
+  watchScroller(scrollerOf(block));
   readingRange = wordRange ?? formulaRange ?? blockRange;
   follow(readingRange);
   measureAway();
 }
 
 /** The block's element, by markdown range then by text; a tight item's own words come with it. */
-function blockElement(root: HTMLElement, highlight: ReadAloudHighlight) {
+function blockElement(
+  root: HTMLElement,
+  highlight: ReadAloudHighlight,
+  markdown: string | undefined,
+) {
   const { block } = highlight;
   let best: { element: HTMLElement; start: number } | null = null;
   for (const element of root.querySelectorAll<HTMLElement>("[data-speech-start]")) {
@@ -254,12 +308,13 @@ function blockElement(root: HTMLElement, highlight: ReadAloudHighlight) {
   }
   // Only a tight list item shows its own words bare, on its first line, before the blocks nested in
   // it; a loose one wraps them in paragraphs, and a quote or sublist has its own element.
-  const markdown = readAloudController.getReadingMarkdown(highlight.id);
   if (best && !markdown?.slice(best.start, block.start).includes("\n")) {
     const text = spokenText(best.element, true);
     if (text.value.trim()) return { element: best.element, text };
   }
-  return { element: blockElementByText(root, highlight, best?.element) ?? best?.element };
+  return {
+    element: blockElementByText(root, highlight, markdown, best?.element) ?? best?.element,
+  };
 }
 
 /**
@@ -267,7 +322,12 @@ function blockElement(root: HTMLElement, highlight: ReadAloudHighlight) {
  * carry no range. Take the innermost block in `scope` whose text holds the block's first and
  * last words; inside a ranged block, only the blocks no nearer range claims.
  */
-function blockElementByText(root: HTMLElement, highlight: ReadAloudHighlight, scope = root) {
+function blockElementByText(
+  root: HTMLElement,
+  highlight: ReadAloudHighlight,
+  markdown: string | undefined,
+  scope = root,
+) {
   const { block } = highlight;
   if (
     alignedBlock?.root === root &&
@@ -290,7 +350,6 @@ function blockElementByText(root: HTMLElement, highlight: ReadAloudHighlight, sc
   });
   // Cues distinguish words within a block. Align the whole reply when several blocks match.
   if (matches.length > 1) {
-    const markdown = readAloudController.getReadingMarkdown(highlight.id);
     if (markdown !== undefined) {
       const shown = spokenText(root);
       const mapping = readAloudShownText(markdown, shown.value, {
@@ -323,8 +382,10 @@ function blockElementByText(root: HTMLElement, highlight: ReadAloudHighlight, sc
  * when a block has one, a match outside it falls back to the block's start.
  */
 export function readAloudSourceAt(id: string, markdown: string, node: Node, offset: number) {
-  const root = roots.get(id);
-  if (!root?.isConnected || !root.contains(node)) return null;
+  const entry = rootHolding(id, node);
+  if (!entry) return null;
+  const root = entry.element;
+  const local = entry.markdown ?? markdown;
   const element = node instanceof Element ? node : node.parentElement;
   const block = element?.closest<HTMLElement>(SPEECH_BLOCK_SELECTOR);
   const own =
@@ -336,11 +397,15 @@ export function readAloudSourceAt(id: string, markdown: string, node: Node, offs
   const from =
     at === null
       ? null
-      : readAloudSourceAtShown(markdown, text.value, at, {
+      : readAloudSourceAtShown(local, text.value, at, {
           math: root.querySelector(MATH_SELECTOR) !== null,
         });
-  if (!own) return from;
-  return from !== null && from >= own.start && from < own.end ? from : own.start;
+  const source = !own
+    ? from
+    : from !== null && from >= own.start && from < own.end
+      ? from
+      : own.start;
+  return source === null ? null : source + entry.offset;
 }
 
 /** The word under a pointer in message `id` while it is read aloud, as a DOM range. */
@@ -354,8 +419,7 @@ function wordAtPoint(id: string, event: MouseEvent) {
   )
     return null;
   const caret = caretAt(event.clientX, event.clientY);
-  const root = roots.get(id);
-  if (!caret || !(caret.node instanceof Text) || !root?.contains(caret.node)) return null;
+  if (!caret || !(caret.node instanceof Text) || !rootHolding(id, caret.node)) return null;
   const { start, end } = spokenWordAt(caret.node.data, caret.offset);
   if (start === end) return null;
   const word = document.createRange();
@@ -389,15 +453,13 @@ export function hoverReadAloudWord(id: string, event: MouseEvent) {
   highlights.hover.clear();
   if (word) highlights.hover.add(word);
   hoveredAt = word ? performance.now() : null;
-  const root = roots.get(id);
-  if (root) root.style.cursor = word ? "pointer" : "";
+  for (const root of roots.get(id) ?? []) root.element.style.cursor = word ? "pointer" : "";
 }
 
 export function clearReadAloudHover(id: string) {
   highlights?.hover.clear();
   hoveredAt = null;
-  const root = roots.get(id);
-  if (root) root.style.cursor = "";
+  for (const root of roots.get(id) ?? []) root.element.style.cursor = "";
 }
 
 /**
@@ -561,6 +623,17 @@ const markScrollKey = (event: KeyboardEvent) => {
 const markScrollbarDrag = (event: PointerEvent) => {
   if (event.target === scroller) markUserScroll();
 };
+
+/** What read aloud scrolls to follow: the thread, or the list a file's preview scrolls in. */
+function scrollerOf(element: HTMLElement) {
+  const timeline = element.closest<HTMLElement>(".messages-timeline-scroll");
+  if (timeline) return timeline;
+  for (let at = element.parentElement; at; at = at.parentElement) {
+    const { overflowY } = getComputedStyle(at);
+    if (overflowY === "auto" || overflowY === "scroll") return at;
+  }
+  return null;
+}
 
 function watchScroller(next: HTMLElement | null) {
   if (next === scroller) return;

@@ -4,10 +4,10 @@ import { resolveMobileMarkdownMediaSource } from "../../lib/markdownMediaSource"
 import { getBrowseDirectoryPath } from "@t3tools/client-runtime/state/projects";
 import { maskMarkdownFrontmatter } from "@t3tools/shared/markdownFrontmatter";
 import { useGT } from "gt-react-native";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StackActions, useNavigation } from "@react-navigation/native";
-import { View } from "react-native";
-import { LegendList } from "@legendapp/list/react-native";
+import { View, type ViewInstance } from "react-native";
+import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
 import {
   LARGE_MARKDOWN_CHUNK_MAX_CHARS,
   splitMarkdown,
@@ -46,6 +46,12 @@ import {
   resolveWorkspaceFilePath,
 } from "./filePath";
 import { SourceFileSurface } from "./SourceFileSurface";
+import { ReadAloudMarkdownText } from "../read-aloud/ReadAloudMarkdownText";
+import {
+  markReadAloudUserScroll,
+  readAloudFeedScrolled,
+  registerReadAloudFeed,
+} from "../read-aloud/readAloudFollow";
 
 interface MarkdownPreviewStyles {
   readonly nativeTextStyle: NativeMarkdownTextStyle;
@@ -97,6 +103,8 @@ export function FileMarkdownPreview(props: {
   readonly relativePath: string;
   readonly threadId: ThreadId | null;
   readonly onRefresh?: () => Promise<void> | void;
+  /** The id the file is read aloud under; its pieces highlight and read on as one text. */
+  readonly readAloudId?: string | undefined;
 }) {
   const navigation = useNavigation();
   const gt = useGT();
@@ -240,10 +248,35 @@ export function FileMarkdownPreview(props: {
   const refreshControl = props.onRefresh ? (
     <RefreshControl refreshing={isPullRefreshing} onRefresh={() => void handlePullToRefresh()} />
   ) : undefined;
-  const renderMarkdown = (markdown: string) => (
-    <SelectableMarkdownText
-      markdown={markdown}
-      fileEmbedLabel={(href) =>
+  const listRef = useRef<LegendListRef>(null);
+  const viewportRef = useRef<ViewInstance>(null);
+  const { readAloudId } = props;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers this list so read aloud can scroll the word it reads into view
+  useEffect(() => {
+    if (!readAloudId) return;
+    return registerReadAloudFeed({
+      measure: (callback) =>
+        viewportRef.current?.measureInWindow((_x, top, _width, height) =>
+          callback({ top, height }),
+        ),
+      offset: () => listRef.current?.getState().scroll ?? 0,
+      scrollBy: (delta) => {
+        const list = listRef.current;
+        if (list)
+          void list.scrollToOffset({
+            offset: Math.max(0, list.getState().scroll + delta),
+            animated: true,
+          });
+      },
+    });
+  }, [readAloudId]);
+  const renderMarkdown = (
+    markdown: string,
+    piece?: { readonly offset: number; readonly document: string },
+  ) => {
+    const textProps = {
+      markdown,
+      fileEmbedLabel: (href: string) =>
         markdownFileEmbedLabel(
           href,
           {
@@ -253,15 +286,22 @@ export function FileMarkdownPreview(props: {
             captured: props.captured,
           },
           false,
-        )
-      }
-      onLinkPress={onLinkPress}
-      renderImage={renderImage}
-      resolveImageSource={resolveImageSource}
-      onImagePress={onImagePress}
-      textStyle={styles.nativeTextStyle}
-    />
-  );
+        ),
+      onLinkPress,
+      renderImage,
+      resolveImageSource,
+      onImagePress,
+      textStyle: styles.nativeTextStyle,
+    };
+    return readAloudId && piece ? (
+      <ReadAloudMarkdownText
+        {...textProps}
+        readAloud={{ id: readAloudId, markdown, readable: true, piece }}
+      />
+    ) : (
+      <SelectableMarkdownText {...textProps} />
+    );
+  };
   const modals = (
     <>
       <FilePreviewModal source={expandedFile} onRequestClose={() => setExpandedFile(null)} />
@@ -272,6 +312,13 @@ export function FileMarkdownPreview(props: {
 
   // Only chunks near the viewport mount, so only they pay for the JS rewrites and native parse.
   const { chunks, definitions } = splitMarkdown(markdown);
+  // Where each piece starts in the text read aloud; shared definitions go before each piece.
+  const pieceOffsets: number[] = [];
+  let pieceStart = 0;
+  for (const chunk of chunks) {
+    pieceOffsets.push(pieceStart - (definitions ? definitions.length + 2 : 0));
+    pieceStart += chunk.text.length + (chunk.separator ?? "\n").length;
+  }
   if (chunks.some((chunk) => chunk.text.length > LARGE_MARKDOWN_CHUNK_MAX_CHARS)) {
     return (
       <SourceFileSurface
@@ -282,8 +329,12 @@ export function FileMarkdownPreview(props: {
     );
   }
   return (
-    <View className="flex-1 bg-sheet">
+    <View ref={viewportRef} collapsable={false} className="flex-1 bg-sheet">
       <LegendList
+        ref={listRef}
+        {...(readAloudId
+          ? { onScroll: readAloudFeedScrolled, onScrollBeginDrag: markReadAloudUserScroll }
+          : {})}
         renderScrollComponent={NativeScrollView}
         contentInsetAdjustmentBehavior="automatic"
         refreshControl={refreshControl}
@@ -297,9 +348,12 @@ export function FileMarkdownPreview(props: {
         recycleItems={false}
         contentContainerStyle={{ paddingHorizontal: 18, paddingVertical: 18 }}
         ItemSeparatorComponent={ChunkSeparator}
-        renderItem={({ item }) => (
+        renderItem={({ item, index }) => (
           <View className="mx-auto w-full max-w-[760px]">
-            {renderMarkdown(withMarkdownDefinitions(item.text, definitions))}
+            {renderMarkdown(withMarkdownDefinitions(item.text, definitions), {
+              offset: pieceOffsets[index] ?? 0,
+              document: markdown,
+            })}
           </View>
         )}
       />

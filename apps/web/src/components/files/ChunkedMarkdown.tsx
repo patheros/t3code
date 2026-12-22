@@ -2,7 +2,7 @@ import type { ScopedThreadRef } from "@t3tools/contracts";
 import { classifyMarkdownImageSource } from "@t3tools/client-runtime/markdown-images";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import type { Nodes } from "hast";
-import { useRef, type MouseEvent as ReactMouseEvent } from "react";
+import { useEffect, useRef, type MouseEvent as ReactMouseEvent } from "react";
 
 import {
   githubHeadingSlug,
@@ -20,6 +20,14 @@ import {
 } from "~/markdown-links";
 import { FileMarkdownPreview, fileMarkdownBaseDir } from "./FileMarkdownPreview";
 import { RenderedMarkdownFind } from "./RenderedMarkdownFind";
+import { readAloudController } from "~/speech/readAloud";
+import {
+  clearReadAloudHover,
+  hoverReadAloudWord,
+  jumpReadAloudOnClick,
+  readAloudHighlightRoot,
+  setReadAloudRevealer,
+} from "~/speech/readAloudHighlight";
 import { selectRenderedContentOnSelectAll } from "./fileSurfaceChrome";
 import { createPositionMemory, previewPositionKey } from "./previewPosition";
 import { buildFileLinkParentSuffixByPath, fileLinkLabel } from "@t3tools/shared/fileLinks";
@@ -224,6 +232,8 @@ type ChunkItem =
       readonly kind: "chunk";
       readonly index: number;
       readonly start: number;
+      /** Where the piece starts in the text read aloud, which keeps each piece's own separator. */
+      readonly spokenStart: number;
       readonly chunk: MarkdownChunk;
     }
   | {
@@ -258,15 +268,20 @@ export function ChunkedMarkdown(props: {
   readonly onTaskListChange?:
     | ((input: { readonly markerOffset: number; readonly checked: boolean }) => void)
     | undefined;
+  /** The id the file is read aloud under; its pieces highlight and jump as one text. */
+  readonly readAloudId?: string | undefined;
+  readonly onReadAloudError?: ((id: string) => void) | undefined;
 }) {
   const { chunks, onTaskListChange } = props;
   const items: ChunkItem[] = [];
   let start = 0;
+  let spokenStart = 0;
   let lines = 0;
   for (const [index, chunk] of chunks.entries()) {
-    items.push({ kind: "chunk", index, start, chunk });
+    items.push({ kind: "chunk", index, start, spokenStart, chunk });
     lines += chunk.lines;
     start += chunk.text.length + 1;
+    spokenStart += chunk.text.length + (chunk.separator ?? "\n").length;
   }
   const footnotesSection = buildMarkdownFootnotesSection(props.definitions, props.footnotes);
   const footnotesItemIndex = footnotesSection !== null ? items.length : null;
@@ -275,6 +290,23 @@ export function ChunkedMarkdown(props: {
   }
   const containerRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<LegendListRef | null>(null);
+  const { readAloudId, onReadAloudError } = props;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Lends read aloud a way to scroll the piece being read back in after the list dropped it.
+  useEffect(() => {
+    if (!readAloudId) return;
+    return setReadAloudRevealer((id) => {
+      const at = readAloudController.getHighlight()?.block.start;
+      if (id !== readAloudId || at === undefined) return false;
+      const item = items.findLast((entry) => entry.kind === "chunk" && entry.spokenStart <= at);
+      if (!item) return false;
+      void listRef.current?.scrollToIndex({
+        index: item.index,
+        viewPosition: 0.3,
+        animated: false,
+      });
+      return true;
+    });
+  });
   const math = useClientSettings((settings) => settings.mathRenderingEnabled);
   const positionKey = previewPositionKey(
     props.threadRef.environmentId,
@@ -563,8 +595,27 @@ export function ChunkedMarkdown(props: {
             props.definitions,
             props.footnotes,
           );
+          const readAloud = readAloudId
+            ? {
+                ref: readAloudHighlightRoot(readAloudId, {
+                  offset: item.spokenStart - prepared.offsetShift,
+                  markdown: maskMarkdownFrontmatter(prepared.text),
+                }),
+                onMouseMove: (event: ReactMouseEvent) =>
+                  hoverReadAloudWord(readAloudId, event.nativeEvent),
+                onMouseLeave: () => clearReadAloudHover(readAloudId),
+                onClick: (event: ReactMouseEvent) => {
+                  const markdown = readAloudController.getReadingMarkdown(readAloudId);
+                  const reading =
+                    markdown === undefined
+                      ? null
+                      : jumpReadAloudOnClick(readAloudId, markdown, event.nativeEvent);
+                  if (reading) void reading.then(() => onReadAloudError?.(readAloudId));
+                },
+              }
+            : {};
           return (
-            <div className="pb-5" data-markdown-find-row={item.index}>
+            <div className="pb-5" data-markdown-find-row={item.index} {...readAloud}>
               <FileMarkdownPreview
                 text={prepared.text}
                 cwd={props.cwd}

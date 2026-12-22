@@ -23178,5 +23178,6 @@
   "b840360edbb64d6b": "Restore this version",
   "9be79e2cd1d78d72": "Could not load this version.",
   "9d6b5434e893cd47": "The file did not exist at this turn.",
-  "973a1feb2b6b5484": [["label"], ". Open file"]
+  "973a1feb2b6b5484": [["label"], ". Open file"],
+  "c60f18d6ebeec4ed": "Read aloud, from the selected text if any"
 }

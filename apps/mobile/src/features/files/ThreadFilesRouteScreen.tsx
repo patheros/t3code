@@ -9,7 +9,13 @@ import {
   type StaticScreenProps,
 } from "@react-navigation/native";
 import { useGT, useMessages } from "gt-react-native";
-import { type ReactNode, useEffect, useId, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
+import { readAloudButtonAction } from "@t3tools/client-runtime/read-aloud";
+import { maskMarkdownFrontmatter } from "@t3tools/shared/markdownFrontmatter";
+import { readAloudController } from "../read-aloud/playback";
+import { alertReadAloudError } from "../read-aloud/ReadAloudButton";
+import { ReadAloudBar } from "../read-aloud/ReadAloudBar";
+import { useReadAloudSettings } from "../read-aloud/useReadAloudSettings";
 import { Platform, View } from "react-native";
 import { KeyboardStickyView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -136,6 +142,11 @@ function FileHeader(props: {
   readonly fileInspectorSupported: boolean;
   readonly onBack: () => void;
   readonly onReturnToThread: () => void;
+  readonly readAloud: {
+    readonly label: string;
+    readonly reading: boolean;
+    readonly onPress: () => void;
+  } | null;
   readonly actions: ReadonlyArray<{
     readonly id: string;
     readonly title: string;
@@ -163,8 +174,18 @@ function FileHeader(props: {
             }
           : undefined
       }
-      actions={
-        props.fileInspectorSupported
+      actions={[
+        ...(props.readAloud
+          ? [
+              {
+                accessibilityLabel: props.readAloud.label,
+                icon: "speaker.wave.2",
+                selected: props.readAloud.reading,
+                onPress: props.readAloud.onPress,
+              } as const,
+            ]
+          : []),
+        ...(props.fileInspectorSupported
           ? [
               {
                 accessibilityLabel: panes.auxiliaryPaneVisible
@@ -173,10 +194,10 @@ function FileHeader(props: {
                 icon: "sidebar.right",
                 selected: panes.auxiliaryPaneVisible,
                 onPress: toggleAuxiliaryPane,
-              },
+              } as const,
             ]
-          : undefined
-      }
+          : []),
+      ]}
       menus={[
         {
           title: gt`File actions`,
@@ -264,6 +285,7 @@ function FileContent(props: {
     readonly gesture: "tap" | "longPress";
   }) => void;
   readonly onRefresh?: () => Promise<void> | void;
+  readonly readAloudId?: string | undefined;
 }) {
   const gt = useGT();
   // Reopening a mutable host file must not reuse a poster from an earlier visit.
@@ -366,6 +388,7 @@ function FileContent(props: {
           relativePath={props.relativePath}
           threadId={props.threadId}
           onRefresh={props.onRefresh}
+          readAloudId={props.readAloudId}
         />
       ) : (
         <SourceFileSurface
@@ -847,6 +870,23 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
     turnCount: shownTurn,
   });
   const fileContents = shownTurn === null ? currentFileContents : (versionContents ?? null);
+  const readAloudSettings = useReadAloudSettings();
+  const readAloudState = useSyncExternalStore(
+    readAloudController.subscribe,
+    readAloudController.getSnapshot,
+  );
+  // Only the current file's rendered preview reads aloud: words highlight there and a tap reads on.
+  const readAloudId =
+    environmentId !== null &&
+    threadId !== null &&
+    relativePath !== null &&
+    isMarkdownFile &&
+    resolvedActiveMode === "preview" &&
+    shownTurn === null &&
+    fileContents?.trim() &&
+    readAloudSettings.provider !== "off"
+      ? `${environmentId}:${threadId}:file:${relativePath}`
+      : undefined;
   const fileTruncated =
     (fileData?.truncated === true && fullText === null) || decodedText?.truncated === true;
   const mediaSource: MediaActionsSource | undefined =
@@ -1250,6 +1290,26 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
   }
 
   const headerSubtitle = fileHeaderSubtitle(projectName, relativePath);
+  const readAloudAction =
+    readAloudId === undefined ? null : readAloudButtonAction(readAloudState, readAloudId);
+  const readAloudHeaderAction =
+    readAloudId === undefined || readAloudAction === null || editing || fileContents === null
+      ? null
+      : {
+          label:
+            readAloudAction === "cancel"
+              ? gt`Cancel speech generation`
+              : readAloudAction === "stop"
+                ? gt`Stop reading`
+                : readAloudAction === "resume"
+                  ? gt`Resume reading`
+                  : gt`Read aloud`,
+          reading: readAloudAction !== "read",
+          onPress: () =>
+            void readAloudController
+              .toggle(readAloudId, maskMarkdownFrontmatter(fileContents), readAloudSettings)
+              .then(() => alertReadAloudError(readAloudId, gt`Could not read aloud`)),
+        };
 
   return withInspector(
     <View className="flex-1 bg-sheet">
@@ -1260,6 +1320,7 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
         fileInspectorSupported={fileInspector.supported}
         onBack={handleBack}
         onReturnToThread={handleReturnToThread}
+        readAloud={readAloudHeaderAction}
         actions={fileMenuActions}
       />
       <ScreenContent>
@@ -1294,6 +1355,7 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
               initialLine={targetLine}
               relativePath={relativePath}
               threadId={threadId}
+              readAloudId={editing ? undefined : readAloudId}
               truncated={fileTruncated}
               selectable={selectingText}
               selectedRowIds={canQuoteLines ? commentSelection.selectedRowIds : undefined}
@@ -1319,6 +1381,7 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
             commentSelection.selectedRowIds.length === 0 ? (
               // In the layout, not floating, so the file can scroll its last lines above it.
               <KeyboardStickyView offset={{ closed: 0, opened: insets.bottom - 8 }}>
+                <ReadAloudBar environmentId={environmentId} threadId={threadId} />
                 <View className="gap-2 px-3 pt-2" style={{ paddingBottom: insets.bottom + 8 }}>
                   <FileVersionsBar
                     environmentId={environmentId}

@@ -23538,5 +23538,6 @@
   "b840360edbb64d6b": "Diese Version wiederherstellen",
   "9be79e2cd1d78d72": "Diese Version konnte nicht geladen werden.",
   "9d6b5434e893cd47": "Die Datei existierte in diesem Zug noch nicht.",
-  "973a1feb2b6b5484": [["label"], ". Datei öffnen"]
+  "973a1feb2b6b5484": [["label"], ". Datei öffnen"],
+  "c60f18d6ebeec4ed": "Vorlesen, ab dem markierten Text, falls vorhanden"
 }

@@ -23464,5 +23464,6 @@
   "b840360edbb64d6b": "Restaurar esta versión",
   "9be79e2cd1d78d72": "No se pudo cargar esta versión.",
   "9d6b5434e893cd47": "El archivo no existía en este turno.",
-  "973a1feb2b6b5484": [["label"], ". Abrir archivo"]
+  "973a1feb2b6b5484": [["label"], ". Abrir archivo"],
+  "c60f18d6ebeec4ed": "Leer en voz alta, desde el texto seleccionado si lo hay"
 }

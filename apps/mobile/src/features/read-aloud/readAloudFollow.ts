@@ -85,12 +85,17 @@ function updateAway() {
   for (const listener of awayListeners) listener();
 }
 
-/** The mounted thread feed; read aloud only reads replies on screen, so there is one. */
+// A file opened over a thread reads in its own list; closing it gives the thread's back.
+const feeds: ReadAloudFeed[] = [];
+
+/** The mounted list read aloud follows: a thread's feed, or a file's preview over it. */
 export function registerReadAloudFeed(next: ReadAloudFeed) {
+  feeds.push(next);
   feed = next;
   return () => {
+    feeds.splice(feeds.indexOf(next), 1);
     if (feed !== next) return;
-    feed = null;
+    feed = feeds.at(-1) ?? null;
     lastRead = null;
     updateAway();
   };

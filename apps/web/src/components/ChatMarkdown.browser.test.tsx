@@ -315,6 +315,46 @@ it("reads from a clicked block or a selected point only while that reply is read
   await reading;
 });
 
+it("reads a file rendered in pieces as one text, in the piece that shows the word", async () => {
+  const markdown = `Status amber complete. See [docs][d].\n\n<!-- ${"x".repeat(4096)} -->\n\nStatus amber complete again.\n\n[d]: https://example.com`;
+  const file = splitMarkdown(markdown);
+  expect(file.chunks.length).toBeGreaterThan(1);
+  expect(file.definitions).not.toBe("");
+  await using screen = await render(
+    <div className="flex h-[600px] flex-col">
+      <ChunkedMarkdown
+        {...file}
+        cwd="/tmp/project"
+        relativePath="notes.md"
+        threadRef={{ environmentId: EnvironmentId.make("test"), threadId: ThreadId.make("test") }}
+        workspaceMutationId={null}
+        readAloudId="file"
+      />
+    </div>,
+  );
+  await vi.waitFor(() => expect(screen.container.textContent).toContain("complete again"));
+  const reading = readAloudController.start("file", markdown, {
+    ...DEFAULT_READ_ALOUD_SETTINGS,
+    provider: "system",
+  });
+  onTestFinished(() => readAloudController.stop());
+  await vi.waitFor(() => expect(readAloudController.getSnapshot().status).toBe("playing"));
+  const spoken = readAloudText(markdown, true);
+  const word = () => [...(CSS.highlights.get("t3-read-aloud-word") ?? [])][0];
+  const second = spoken.lastIndexOf("amber");
+  await act(() => readAloudWords.emit({ start: second, end: second + 5 }));
+  expect(String(word())).toBe("amber");
+  expect(word()?.startContainer.parentElement?.textContent).toContain("complete again");
+  // A click in a later piece reads from that piece's word, as an offset into the whole file.
+  await screen.getByText("Status amber complete. See", { exact: false }).click();
+  await vi.waitFor(async () => {
+    await act(() => readAloudWords.emit({ start: 0, end: 1 }));
+    expect(readAloudController.getHighlight()?.block.start).toBe(markdown.indexOf("Status"));
+  });
+  readAloudController.stop();
+  await reading;
+});
+
 it("highlights the words of a block whose last word renders as a chip or with a footnote mark", async () => {
   const markdown =
     "Run the tests and open `apps/server/src/speech/SpeechAligner.ts:120`\n\nThis is cited[^1]\n\nSeen[^1] in 1 place, per the docs[^2] and guide[^2].\n\n[^1]: Spec.\n\n[^2]: https://Example.COM/docs explains details.";
