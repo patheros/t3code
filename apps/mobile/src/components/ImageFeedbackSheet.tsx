@@ -10,6 +10,7 @@ import {
   type GestureResponderEvent,
   type LayoutRectangle,
 } from "react-native";
+import { useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Image as SvgImage, Path } from "react-native-svg";
 
@@ -52,7 +53,8 @@ export function ImageFeedbackSheet(props: {
   const [strokes, setStrokes] = useState<readonly Stroke[]>([]);
   const [color, setColor] = useState<string>(INK[0]);
   const [note, setNote] = useState("");
-  const [keyboard, setKeyboard] = useState(0);
+  // The library tracks the keyboard inside Modal windows; React Native's Keyboard events do not.
+  const keyboard = useKeyboardState((state) => (state.isVisible ? state.height : 0));
   const [busy, setBusy] = useState(false);
   const svg = useRef<Svg>(null);
   const drawing = useRef<string | null>(null);
@@ -67,18 +69,6 @@ export function ImageFeedbackSheet(props: {
       live = false;
     };
   }, [props.uri]);
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps the note bar above the keyboard inside this window
-  useEffect(() => {
-    const shown = Keyboard.addListener("keyboardDidShow", (event) =>
-      setKeyboard(event.endCoordinates.height),
-    );
-    const hidden = Keyboard.addListener("keyboardDidHide", () => setKeyboard(0));
-    return () => {
-      shown.remove();
-      hidden.remove();
-    };
-  }, []);
 
   const frame = box && size ? fitImage(box, size) : null;
   const toImage = (x: number, y: number) =>
@@ -232,7 +222,7 @@ export function ImageFeedbackSheet(props: {
         </View>
         <View
           className="flex-row items-end gap-2 bg-black/80 px-3 pt-2"
-          style={{ paddingBottom: (keyboard || insets.bottom) + 8 }}
+          style={{ paddingBottom: Math.max(keyboard, insets.bottom) + 8 }}
         >
           <TextInput
             className="max-h-32 min-h-11 flex-1 rounded-2xl bg-white/15 px-4 py-2.5 text-base text-white"
