@@ -264,10 +264,12 @@ describe("Windows paths in native Markdown", () => {
   it("links unwrapped path destinations that contain spaces, but not inside code", async () => {
     const image = String.raw`C:\Projects\Slime\Slime Recipe.png`;
     const pdf = String.raw`C:\Projects\Slime\Slime Recipe.pdf`;
+    const angled = String.raw`G:\My Drive\walls zoom.png`;
     const markdown = [
       `![Slime Recipe](${image})`,
       `- [Slime Recipe.pdf](${pdf})`,
-      "- `[code](C:\\a b\\c.md)`",
+      `- See <${angled}>`,
+      "- `[code](C:\\a b\\c.md)` `<C:\\a b\\c.md>`",
     ].join("\n\n");
     const native = await parseMarkdown(
       markdownForNativeRendering(markdown, ENRICHED_INLINE_FILE_LINK_REGEX),
@@ -278,7 +280,7 @@ describe("Windows paths in native Markdown", () => {
       node.children?.forEach((child) => collect(child as typeof node));
     };
     collect(native);
-    expect(urls).toEqual([image, pdf]);
+    expect(urls).toEqual([image, pdf, angled]);
   });
 });
 

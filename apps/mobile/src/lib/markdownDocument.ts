@@ -604,7 +604,8 @@ function markdownWithImageParagraphs(markdown: string): string {
 }
 
 /**
- * Wraps `[name](C:\My Files\a.pdf)` as `[name](<C:\My Files\a.pdf>)`. CommonMark ends a bare
+ * Wraps `[name](C:\My Files\a.pdf)` as `[name](<C:\My Files\a.pdf>)`, and `<C:\a.pdf>` as a link
+ * to it. CommonMark ends a bare
  * destination at the first space, so agents' unwrapped paths with spaces stay raw text; web
  * links the same spans (spacedPathLinkMatches).
  */
@@ -632,11 +633,15 @@ function markdownWithSpacedPathDestinations(markdown: string): string {
       const to = from + match.length;
       if (kept.some(([a, b]) => a < to && from < b)) continue;
       const pathStart = start + match.pathIndex;
-      edits.push({
-        start: pathStart,
-        end: pathStart + match.path.length,
-        content: `<${match.path}>`,
-      });
+      edits.push(
+        source[pathStart - 1] === "<"
+          ? {
+              start: from,
+              end: to,
+              content: `[${escapeLinkLabel(match.label)}](${source.slice(from, to)})`,
+            }
+          : { start: pathStart, end: pathStart + match.path.length, content: `<${match.path}>` },
+      );
     }
   };
   visit(parse(markdown));

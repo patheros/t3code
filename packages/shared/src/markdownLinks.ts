@@ -1205,8 +1205,15 @@ export const UNFINISHED_DRIVE_PATH = /(?:^|\W)[A-Za-z]:(?:[\\/]\S*)?$/;
 // with spaces must be written `<...>`. Agents often skip that; these spans read as links anyway.
 const SPACED_PATH_LINK =
   /(!?)\[([^[\]\n]+)\]\(((?:[A-Za-z]:[\\/]|\\\\[^\\\s]|~[\\/]|\/(?:Users|home|tmp|mnt|Volumes|workspaces?)\/)[^()<>"\n]*? [^()<>"\n]*?)\)/g;
+// `<C:\My Files\a.pdf>`: autolinks need a URL scheme, so a bare path in angle brackets stays text.
+const ANGLED_PATH =
+  /<((?:[A-Za-z]:[\\/]|\\\\[^\\\s]|~[\\/]|\/(?:Users|home|tmp|mnt|Volumes|workspaces?)\/)[^<>"\n]*)>/g;
 
-/** Link or image syntax whose absolute-path destination holds a space, as written in text. */
+/**
+ * Paths agents mean as links that markdown leaves as text: link or image syntax whose
+ * absolute-path destination holds a space, and an absolute path in angle brackets (labelled
+ * with the path itself).
+ */
 export function spacedPathLinkMatches(text: string): Array<{
   readonly index: number;
   readonly length: number;
@@ -1215,15 +1222,36 @@ export function spacedPathLinkMatches(text: string): Array<{
   readonly path: string;
   readonly pathIndex: number;
 }> {
-  if (!text.includes("](")) return [];
-  return [...text.matchAll(SPACED_PATH_LINK)].map((match) => ({
-    index: match.index,
-    length: match[0].length,
-    image: match[1] === "!",
-    label: match[2]!,
-    path: match[3]!,
-    pathIndex: match.index + match[1]!.length + match[2]!.length + 3,
-  }));
+  const linked = text.includes("](")
+    ? [...text.matchAll(SPACED_PATH_LINK)].map((match) => ({
+        index: match.index,
+        length: match[0].length,
+        image: match[1] === "!",
+        label: match[2]!,
+        path: match[3]!,
+        pathIndex: match.index + match[1]!.length + match[2]!.length + 3,
+      }))
+    : [];
+  if (!text.includes("<")) return linked;
+  const angled = [...text.matchAll(ANGLED_PATH)]
+    .filter(
+      (match) =>
+        !linked.some(
+          (link) =>
+            link.index < match.index + match[0].length && match.index < link.index + link.length,
+        ),
+    )
+    .map((match) => ({
+      index: match.index,
+      length: match[0].length,
+      image: false,
+      label: match[1]!,
+      path: match[1]!,
+      pathIndex: match.index + 1,
+    }));
+  return angled.length === 0
+    ? linked
+    : [...linked, ...angled].sort((left, right) => left.index - right.index);
 }
 
 // Obsidian's `[[Note]]`, `[[Note#Heading]]` and `[[Note|shown text]]`. Embeds (`![[...]]`) stay text.
