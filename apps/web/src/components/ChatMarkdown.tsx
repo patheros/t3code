@@ -788,7 +788,7 @@ function useChatMarkdownState(
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor, {
     reportFailure: false,
   });
-  const revealFileInFileManager = (filePath: string) => {
+  const revealFileInFileManager = (filePath: string, reveal = true) => {
     if (environmentId === null) {
       return Promise.resolve(
         AsyncResult.failure<void, PreferredEditorEnvironmentRequiredError>(
@@ -805,7 +805,7 @@ function useChatMarkdownState(
     }
     return openInEditor({
       environmentId,
-      input: { cwd: filePath, editor: "file-manager", reveal: true },
+      input: { cwd: filePath, editor: "file-manager", reveal },
     });
   };
   const handleCopy = (event: ReactClipboardEvent<HTMLElement>) => {
@@ -1168,6 +1168,11 @@ function useChatMarkdownState(
         onReveal={
           canUseShellActions && revealInFileManagerLabel !== undefined
             ? async () => revealFileInFileManager((await resolveHostPath()).absolutePath)
+            : undefined
+        }
+        onOpenWithDefaultApp={
+          canUseShellActions && revealInFileManagerLabel !== undefined && !isAppBundle
+            ? async () => revealFileInFileManager((await resolveHostPath()).absolutePath, false)
             : undefined
         }
         revealLabel={revealInFileManagerLabel}

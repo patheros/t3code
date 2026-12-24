@@ -59,6 +59,7 @@ interface MarkdownFileLinkProps {
   onOpenInBrowser?: (() => Promise<AtomCommandResult<unknown, unknown>>) | undefined;
   onOpenMedia?: (() => void) | undefined;
   onReveal?: (() => Promise<AtomCommandResult<unknown, unknown>>) | undefined;
+  onOpenWithDefaultApp?: (() => Promise<AtomCommandResult<unknown, unknown>>) | undefined;
   revealLabel?: string | undefined;
   onDownload?: (() => void) | undefined;
   /** A link's own label. When set, it renders as an ordinary text link instead of a chip. */
@@ -88,6 +89,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
   onOpenInBrowser,
   onOpenMedia,
   onReveal,
+  onOpenWithDefaultApp,
   revealLabel,
   onDownload,
   resolveCopyPaths,
@@ -185,37 +187,35 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
     })();
   };
 
-  const handleRevealInFileManager = () => {
-    if (!onReveal) {
+  const runShellAction = (
+    action: (() => Promise<AtomCommandResult<unknown, unknown>>) | undefined,
+    operation: string,
+    failureTitle: string,
+  ) => {
+    if (!action) {
       return;
     }
     void (async () => {
       try {
-        const result = await onReveal();
+        const result = await action();
         if (result._tag === "Success" || isAtomCommandInterrupted(result)) {
           return;
         }
-        reportMarkdownActionFailure(
-          { operation: "reveal-file-in-file-manager", target: targetPath },
-          result.cause,
-        );
+        reportMarkdownActionFailure({ operation, target: targetPath }, result.cause);
         const error = squashAtomCommandFailure(result);
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: gt`Unable to reveal file`,
+            title: failureTitle,
             description: error instanceof Error ? error.message : gt`An error occurred.`,
           }),
         );
       } catch (cause) {
-        reportMarkdownActionFailure(
-          { operation: "reveal-file-in-file-manager", target: targetPath },
-          cause,
-        );
+        reportMarkdownActionFailure({ operation, target: targetPath }, cause);
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: gt`Unable to reveal file`,
+            title: failureTitle,
             description: cause instanceof Error ? cause.message : gt`An error occurred.`,
           }),
         );
@@ -271,6 +271,9 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
           ...(onOpenInBrowser
             ? ([{ id: "open-in-browser", label: gt`Open in integrated browser` }] as const)
             : []),
+          ...(onOpenWithDefaultApp && !isDirectory
+            ? ([{ id: "open-default-app", label: gt`Open with default app` }] as const)
+            : []),
           ...(onReveal && revealLabel ? ([{ id: "reveal", label: revealLabel }] as const) : []),
           ...(onDownload && !isDirectory
             ? ([
@@ -299,8 +302,12 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
         handleOpenInBrowser();
         return;
       }
+      if (clicked === "open-default-app") {
+        runShellAction(onOpenWithDefaultApp, "open-file-with-default-app", gt`Unable to open file`);
+        return;
+      }
       if (clicked === "reveal") {
-        handleRevealInFileManager();
+        runShellAction(onReveal, "reveal-file-in-file-manager", gt`Unable to reveal file`);
         return;
       }
       if (clicked === "download") {
@@ -486,6 +493,7 @@ function areMarkdownFileLinkPropsEqual(
     previous.onOpenInBrowser === next.onOpenInBrowser &&
     previous.onOpenMedia === next.onOpenMedia &&
     previous.onReveal === next.onReveal &&
+    previous.onOpenWithDefaultApp === next.onOpenWithDefaultApp &&
     previous.resolveCopyPaths === next.resolveCopyPaths &&
     previous.resolveDragPath === next.resolveDragPath &&
     previous.revealLabel === next.revealLabel &&

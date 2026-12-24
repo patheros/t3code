@@ -23318,5 +23318,6 @@
   ],
   "788b1ff48f84f272": "Begränsa den här chatten",
   "9d7614c2e55afab8": "Stäng meddelandet om användningstakt",
-  "044ec15c1bc548a5": ["Väntar på användningstakt, ", ["time"]]
+  "044ec15c1bc548a5": ["Väntar på användningstakt, ", ["time"]],
+  "dacd2a085ffc70b9": "Öppna med standardappen"
 }

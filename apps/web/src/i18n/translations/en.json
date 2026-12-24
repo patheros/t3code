@@ -23191,5 +23191,6 @@
   ],
   "788b1ff48f84f272": "Throttle this chat",
   "9d7614c2e55afab8": "Dismiss usage pace notice",
-  "044ec15c1bc548a5": ["Waiting for usage pace, ", ["time"]]
+  "044ec15c1bc548a5": ["Waiting for usage pace, ", ["time"]],
+  "dacd2a085ffc70b9": "Open with default app"
 }

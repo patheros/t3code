@@ -25141,5 +25141,6 @@
   ],
   "788b1ff48f84f272": "Ogranicz ten czat",
   "9d7614c2e55afab8": "Zamknij powiadomienie o tempie użycia",
-  "044ec15c1bc548a5": ["Czeka na tempo użycia, ", ["time"]]
+  "044ec15c1bc548a5": ["Czeka na tempo użycia, ", ["time"]],
+  "dacd2a085ffc70b9": "Otwórz w domyślnej aplikacji"
 }
