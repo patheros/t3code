@@ -9,7 +9,7 @@ import {
 import { collectToolFilePaths } from "@t3tools/shared/toolActivity";
 
 export interface ThreadMentionedFile {
-  /** Workspace-relative path. */
+  /** Workspace-relative path, or an absolute one (with `/`) for a file outside the workspace. */
   readonly path: string;
   /** The thread changed this file at least once. */
   readonly changed: boolean;
@@ -28,7 +28,7 @@ interface MentionItem {
 
 /** Files the agent's reply links to, such as `[notes.md](/repo/notes.md)`. */
 function linkedPaths(text: string, workspaceRoot: string): string[] {
-  if (!text.includes("](")) return [];
+  if (!text.includes("](") && !text.includes("<")) return [];
   // A path with spaces written without `<...>` would otherwise read as a link to its first word.
   const spaced = spacedPathLinkMatches(text);
   let rest = text;
@@ -45,7 +45,7 @@ function linkedPaths(text: string, workspaceRoot: string): string[] {
 function itemPaths(
   item: MentionItem,
   workspaceRoot: string,
-): { paths: readonly string[]; changed: boolean } {
+): { paths: readonly string[]; changed: boolean; readOnly?: boolean } {
   switch (item.type) {
     case "file_change":
       return {
@@ -59,7 +59,8 @@ function itemPaths(
     case "checkpoint":
       return { paths: (item.files ?? []).map((file) => file.path), changed: true };
     case "dynamic_tool":
-      return { paths: collectToolFilePaths({ input: item.input }), changed: false };
+      // Agents read plenty outside the workspace (skills, settings); only workspace reads count.
+      return { paths: collectToolFilePaths({ input: item.input }), changed: false, readOnly: true };
     case "assistant_message":
       return { paths: linkedPaths(item.text ?? "", workspaceRoot), changed: false };
     default:
@@ -67,14 +68,22 @@ function itemPaths(
   }
 }
 
-function relativeTo(path: string, workspaceRoot: string): string | null {
+function listedPath(path: string, workspaceRoot: string, outside: boolean): string | null {
   if (path.includes("*")) return null;
-  if (isAbsolutePath(path)) return workspaceRelativeFilePath(path, workspaceRoot);
+  if (isAbsolutePath(path)) {
+    return (
+      workspaceRelativeFilePath(path, workspaceRoot) ??
+      (outside ? path.replaceAll("\\", "/") : null)
+    );
+  }
   const relative = path.replaceAll("\\", "/").replace(/^\.\/+/, "");
   return relative.split("/").includes("..") ? null : relative;
 }
 
-/** Files the thread's agent read, changed or linked to, newest first. Paths outside the workspace are left out. */
+/**
+ * Files the thread's agent read, changed or linked to, newest first. Files outside the workspace
+ * are kept by absolute path when changed or linked, but not when only read.
+ */
 export function threadMentionedFiles(
   items: ReadonlyArray<{ readonly item: MentionItem }>,
   workspaceRoot: string,
@@ -83,9 +92,9 @@ export function threadMentionedFiles(
   const byPath = new Map<string, { changed: boolean; lastAt: string }>();
   for (let index = items.length - 1; index >= 0; index -= 1) {
     const item = items[index]!.item;
-    const { paths, changed } = itemPaths(item, workspaceRoot);
+    const { paths, changed, readOnly } = itemPaths(item, workspaceRoot);
     for (const raw of paths) {
-      const path = relativeTo(raw, workspaceRoot);
+      const path = listedPath(raw, workspaceRoot, readOnly !== true);
       if (path === null || path === "." || path === "") continue;
       const existing = byPath.get(path);
       if (existing) {

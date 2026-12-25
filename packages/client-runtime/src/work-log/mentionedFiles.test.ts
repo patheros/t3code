@@ -40,7 +40,7 @@ describe("threadMentionedFiles", () => {
     ]);
   });
 
-  it("lists files the agent's replies link to, also paths with spaces", () => {
+  it("lists files the agent's replies link to, also paths with spaces or outside the workspace", () => {
     const files = threadMentionedFiles(
       [
         {
@@ -50,10 +50,18 @@ describe("threadMentionedFiles", () => {
             text: "See [Ch 01](G:\\Drive\\Story\\Chapters\\Chapter 01.md), [notes](notes.md:4) and [site](https://example.com).",
           },
         },
+        {
+          item: {
+            type: "assistant_message",
+            updatedAt: at(6),
+            text: "Clip: <C:\\Projects\\Game\\clip.mp4>",
+          },
+        },
       ],
       "G:\\Drive\\Story",
     );
     expect(files.map((file) => [file.path, file.changed])).toEqual([
+      ["C:/Projects/Game/clip.mp4", false],
       ["notes.md", false],
       ["Chapters/Chapter 01.md", false],
     ]);
