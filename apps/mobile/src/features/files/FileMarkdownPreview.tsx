@@ -112,6 +112,7 @@ export function FileMarkdownPreview(props: {
   readonly onRefresh?: () => Promise<void> | void;
   /** The id the file is read aloud under; its pieces highlight and read on as one text. */
   readonly readAloudId?: string | undefined;
+  readonly onCiteText?: ((text: string) => void) | undefined;
 }) {
   const navigation = useNavigation();
   const gt = useGT();
@@ -334,6 +335,7 @@ export function FileMarkdownPreview(props: {
       renderImage,
       resolveImageSource,
       onImagePress,
+      onCiteText: props.onCiteText,
       textStyle: styles.nativeTextStyle,
     };
     return readAloudId && piece ? (

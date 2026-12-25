@@ -76,6 +76,8 @@ import { FileMarkdownPreview } from "./FileMarkdownPreview";
 import { FileTreeBrowser } from "./FileTreeBrowser";
 import { FileListTabs, RecentFilesList, useFileListTab } from "./RecentFilesList";
 import { FileComposer } from "./FileComposer";
+import { appendComposerDraftLine } from "../../state/use-composer-drafts";
+import { scopedThreadKey } from "../../lib/scopedEntities";
 import { FILE_EDITOR_MAX_CHARS, FileEditor, useCanWriteFiles } from "./FileEditor";
 import { FileVersionsBar, useFileVersionContents, useFileVersions } from "./FileVersionsBar";
 import { useFileTreeEntries } from "./useFileTreeEntries";
@@ -286,6 +288,7 @@ function FileContent(props: {
   }) => void;
   readonly onRefresh?: () => Promise<void> | void;
   readonly readAloudId?: string | undefined;
+  readonly onCiteText?: ((text: string) => void) | undefined;
 }) {
   const gt = useGT();
   // Reopening a mutable host file must not reuse a poster from an earlier visit.
@@ -389,6 +392,7 @@ function FileContent(props: {
           threadId={props.threadId}
           onRefresh={props.onRefresh}
           readAloudId={props.readAloudId}
+          onCiteText={props.onCiteText}
         />
       ) : (
         <SourceFileSurface
@@ -1358,6 +1362,22 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
               relativePath={relativePath}
               threadId={threadId}
               readAloudId={editing ? undefined : readAloudId}
+              onCiteText={
+                !editing && shownTurn === null && environmentId !== null && threadId !== null
+                  ? (text) => {
+                      const quote = text
+                        .trim()
+                        .split("\n")
+                        .map((line) => `> ${line}`)
+                        .join("\n");
+                      appendComposerDraftLine(
+                        scopedThreadKey(environmentId, threadId),
+                        `\`${relativePath}\`:\n${quote}\n`,
+                      );
+                      setQuotedToastCount((count) => count + 1);
+                    }
+                  : undefined
+              }
               truncated={fileTruncated}
               selectable={selectingText}
               selectedRowIds={canQuoteLines ? commentSelection.selectedRowIds : undefined}
