@@ -204,6 +204,17 @@ describe("file embeds in native thread and file Markdown", () => {
     expect(converted.fileHrefs.size).toBe(0);
     expect(resolveMarkdownMediaPreview("./sound.mp3", input)?.kind).toBe("audio");
   });
+
+  it("drops an inline embed that repeats a link in the same paragraph", () => {
+    const converted = markdownWithFileEmbeds(
+      "- [clip.mp4](./clip.mp4)\n  ![clip](./clip.mp4)\n- [a.mp4](./a.mp4) ![b](./b.mp4)",
+      (href, standalone) => markdownFileEmbedLabel(href, input, standalone),
+    );
+    expect(converted.markdown).toBe(
+      "- [clip.mp4](./clip.mp4)\n  \n- [a.mp4](./a.mp4) [b.mp4](<./b.mp4>)",
+    );
+    expect([...converted.fileHrefs]).toEqual(["./b.mp4"]);
+  });
 });
 
 describe("Windows paths in native Markdown", () => {

@@ -762,28 +762,48 @@ export function markdownWithFileEmbeds(
   };
   collect(root);
   const edits: Array<{ start: number; end: number; content: string }> = [];
-  const visit = (node: MarkdownNode, standalone = false, insideLink = false) => {
+  const linkUrls = (node: MarkdownNode): string[] =>
+    node.type === "link" ? [node.url] : "children" in node ? node.children.flatMap(linkUrls) : [];
+  const visit = (
+    node: MarkdownNode,
+    standalone = false,
+    insideLink = false,
+    paragraphLinks: ReadonlySet<string> = new Set(),
+  ) => {
     if (node.type === "image" || node.type === "imageReference") {
       const href =
         node.type === "image" ? node.url : definitions.get(node.identifier.toUpperCase());
       const name = href === undefined ? null : label(href, standalone);
       const start = node.position?.start.offset;
       const end = node.position?.end.offset;
-      if (href !== undefined && name !== null && start !== undefined && end !== undefined) {
+      // Agents often link a file and embed it right after; the chip would only repeat the link.
+      if (
+        href !== undefined &&
+        name !== null &&
+        !insideLink &&
+        paragraphLinks.has(href) &&
+        start !== undefined &&
+        end !== undefined
+      ) {
+        edits.push({ start, end, content: "" });
+      } else if (href !== undefined && name !== null && start !== undefined && end !== undefined) {
         const text = name.replace(/[\\[\]`*_~|&<>]/g, "\\$&");
         const url = href.replace(/[\\&]/g, "\\$&").replace(/</g, "%3C").replace(/>/g, "%3E");
         edits.push({ start, end, content: insideLink ? text : `[${text}](<${url}>)` });
         fileHrefs.add(href);
       }
     }
-    if ("children" in node)
+    if ("children" in node) {
+      const links = node.type === "paragraph" ? new Set(linkUrls(node)) : paragraphLinks;
       node.children.forEach((child) =>
         visit(
           child,
           node.type === "paragraph" && node.children.length === 1 && topLevelBlocks.has(node),
           insideLink || node.type === "link" || node.type === "linkReference",
+          links,
         ),
       );
+    }
   };
   visit(root);
   return { markdown: applyMarkdownEdits(markdown, edits), fileHrefs };
