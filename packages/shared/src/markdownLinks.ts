@@ -1203,8 +1203,9 @@ export const UNFINISHED_DRIVE_PATH = /(?:^|\W)[A-Za-z]:(?:[\\/]\S*)?$/;
 
 // `[name](C:\My Files\a.pdf)`: CommonMark ends a bare destination at the first space, so a path
 // with spaces must be written `<...>`. Agents often skip that; these spans read as links anyway.
+// The destination may hold balanced parentheses, as in `Gift (green).pdf`.
 const SPACED_PATH_LINK =
-  /(!?)\[([^[\]\n]+)\]\(((?:[A-Za-z]:[\\/]|\\\\[^\\\s]|~[\\/]|\/(?:Users|home|tmp|mnt|Volumes|workspaces?)\/)[^()<>"\n]*? [^()<>"\n]*?)\)/g;
+  /(!?)\[([^[\]\n]+)\]\(((?:[A-Za-z]:[\\/]|\\\\[^\\\s]|~[\\/]|\/(?:Users|home|tmp|mnt|Volumes|workspaces?)\/)(?:[^()<>"\n]|\([^()<>"\n]*\))*? (?:[^()<>"\n]|\([^()<>"\n]*\))*?)\)/g;
 // `<C:\My Files\a.pdf>`: autolinks need a URL scheme, so a bare path in angle brackets stays text.
 const ANGLED_PATH =
   /<((?:[A-Za-z]:[\\/]|\\\\[^\\\s]|~[\\/]|\/(?:Users|home|tmp|mnt|Volumes|workspaces?)\/)[^<>"\n]*)>/g;
