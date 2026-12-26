@@ -17,7 +17,7 @@ import { alertReadAloudError } from "../read-aloud/ReadAloudButton";
 import { ReadAloudBar } from "../read-aloud/ReadAloudBar";
 import { useReadAloudSettings } from "../read-aloud/useReadAloudSettings";
 import { Platform, View } from "react-native";
-import { KeyboardStickyView } from "react-native-keyboard-controller";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { useAtomValue } from "@effect/atom-react";
@@ -1344,7 +1344,13 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
             }}
           />
         ) : (
-          <>
+          // Shrinks the file so its last lines scroll above the composer while typing.
+          <KeyboardAvoidingView
+            automaticOffset
+            behavior="padding"
+            keyboardVerticalOffset={8 - insets.bottom}
+            className="flex-1"
+          >
             <FileContent
               key={`${previewKey}:${shownTurn ?? "current"}`}
               activeMode={resolvedActiveMode}
@@ -1402,7 +1408,7 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
             threadId !== null &&
             commentSelection.selectedRowIds.length === 0 ? (
               // In the layout, not floating, so the file can scroll its last lines above it.
-              <KeyboardStickyView offset={{ closed: 0, opened: insets.bottom - 8 }}>
+              <View>
                 <ReadAloudBar environmentId={environmentId} threadId={threadId} />
                 <View className="gap-2 px-3 pt-2" style={{ paddingBottom: insets.bottom + 8 }}>
                   <FileVersionsBar
@@ -1429,9 +1435,9 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
                     onOpenChat={handleReturnToThread}
                   />
                 </View>
-              </KeyboardStickyView>
+              </View>
             ) : null}
-          </>
+          </KeyboardAvoidingView>
         )}
       </ScreenContent>
       <FilePreviewModal
