@@ -829,7 +829,19 @@ export function buildThreadListV2Items(input: {
           startIndex: items.length,
           selectedThreadKey,
         });
-  const orderedActiveGroups = builtFolders ? null : threadGroupRows(orderedActive);
+  // Each folder outlines its own groups: a group can span projects.
+  const orderedActiveGroups = builtFolders
+    ? new Map(
+        builtFolders.folders.flatMap((folder) => {
+          const from = folder.startIndex - items.length;
+          return [
+            ...threadGroupRows(
+              builtFolders.visibleThreads.slice(from, from + folder.rowCount),
+            ).entries(),
+          ];
+        }),
+      )
+    : threadGroupRows(orderedActive);
   for (const thread of builtFolders ? builtFolders.visibleThreads : orderedActive) {
     items.push({
       thread,

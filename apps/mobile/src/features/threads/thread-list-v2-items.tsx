@@ -2110,7 +2110,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       : rowAppearance.style;
 
   const rowContent = (close: () => void) =>
-    variant === "card" || props.outline ? (
+    variant === "card" || (props.outline && !inFolder) ? (
       <RowPressable
         key={`${thread.environmentId}:${thread.id}`}
         interactionClassName={rowAppearance.interactionClassName}
@@ -2216,7 +2216,25 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
               />
             </View>
           ) : null}
-          <View className="min-w-0 flex-1">
+          <View
+            className={cn(
+              "min-w-0 flex-1",
+              inFolder && props.outline && "border-l-2 border-border pl-2.5",
+            )}
+          >
+            {inFolder && props.outline?.heading ? (
+              <Text
+                className={cn(
+                  "mb-0.5 text-xs",
+                  selected
+                    ? selectedThreadRowColors.mutedForegroundClassName
+                    : rowAppearance.tertiaryForegroundClassName,
+                )}
+                numberOfLines={1}
+              >
+                {props.outline.heading}
+              </Text>
+            ) : null}
             <Text
               className={cn(
                 "text-base",

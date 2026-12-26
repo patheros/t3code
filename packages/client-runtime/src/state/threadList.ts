@@ -277,7 +277,8 @@ export function partitionThreadList<T extends PartitionableThread>(
       : workingShelfEnabled
         ? sortInboxThreadsByReturn(active, input.inboxReturnAt, visibleThreads)
         : sortActiveThreadsByOrderKey(active, undefined, visibleThreads),
-    true,
+    // Project folders preview only their first rows, so a group sits at its newest member there.
+    !input.sortActiveBySend,
   );
   const workingThreads = adjacentGroupMembers(sortWorkingThreadsBySend(working), true);
   const snoozedByWake = sortSnoozedThreads(snoozed);
