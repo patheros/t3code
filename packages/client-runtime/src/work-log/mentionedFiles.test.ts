@@ -40,7 +40,7 @@ describe("threadMentionedFiles", () => {
     ]);
   });
 
-  it("lists files the agent's replies link to, also paths with spaces or outside the workspace", () => {
+  it("lists files and web pages the agent's replies link to, also files outside the workspace", () => {
     const files = threadMentionedFiles(
       [
         {
@@ -54,14 +54,16 @@ describe("threadMentionedFiles", () => {
           item: {
             type: "assistant_message",
             updatedAt: at(6),
-            text: "Clip: <C:\\Projects\\Game\\clip.mp4>",
+            text: "Clip: <C:\\Projects\\Game\\clip.mp4> (from https://store.example.com/app/1/Game_(2024)/). Run `curl https://skip.example.com`.",
           },
         },
       ],
       "G:\\Drive\\Story",
     );
-    expect(files.map((file) => [file.path, file.changed])).toEqual([
+    expect(files.map((file) => [file.path, file.url !== undefined])).toEqual([
+      ["https://store.example.com/app/1/Game_(2024)/", true],
       ["C:/Projects/Game/clip.mp4", false],
+      ["https://example.com", true],
       ["notes.md", false],
       ["Chapters/Chapter 01.md", false],
     ]);

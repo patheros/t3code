@@ -1,7 +1,11 @@
-import { threadMentionedFiles } from "@t3tools/client-runtime/work-log/mentioned-files";
+import {
+  threadMentionedFiles,
+  webLinkLabel,
+} from "@t3tools/client-runtime/work-log/mentioned-files";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { fileDisplayName } from "@t3tools/shared/path";
 import { useGT } from "gt-react";
+import { GlobeIcon } from "lucide-react";
 import { Schema } from "effect";
 import type { ReactNode } from "react";
 
@@ -75,6 +79,32 @@ function RecentFiles(props: {
   return (
     <ul className="min-h-0 flex-1 overflow-y-auto p-1" aria-label={gt`Recent files`}>
       {files.map((file) => {
+        if (file.url !== undefined) {
+          const web = webLinkLabel(file.url);
+          return (
+            <li key={file.path}>
+              <a
+                href={file.url}
+                target="_blank"
+                rel="noreferrer"
+                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+              >
+                <GlobeIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 flex-1 truncate">
+                  {web.name}
+                  {web.host ? (
+                    <span className="ms-1.5 text-muted-foreground text-xs">{web.host}</span>
+                  ) : null}
+                </span>
+                {file.lastAt ? (
+                  <span className="shrink-0 text-muted-foreground text-xs">
+                    <RelativeTime timestamp={file.lastAt} />
+                  </span>
+                ) : null}
+              </a>
+            </li>
+          );
+        }
         const name = fileDisplayName(file.path);
         const folder = file.path.slice(0, file.path.length - name.length).replace(/\/$/, "");
         return (

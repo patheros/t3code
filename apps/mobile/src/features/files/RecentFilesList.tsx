@@ -1,6 +1,7 @@
 import { LegendList } from "@legendapp/list/react-native";
 import {
   threadMentionedFiles,
+  webLinkLabel,
   type ThreadMentionedFile,
 } from "@t3tools/client-runtime/work-log/mentioned-files";
 import { fileDisplayName } from "@t3tools/shared/path";
@@ -11,10 +12,12 @@ import { Platform, Pressable, View } from "react-native";
 
 import { PierreEntryIcon } from "../../components/PierreEntryIcon";
 import { RelativeTime } from "../../components/RelativeTime";
+import { SymbolView } from "../../components/ui/AppSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
 import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { useContentBottomInset, useContentTopInset } from "../../components/ui/useBarInset";
 import { cn } from "../../lib/cn";
+import { tryOpenWebLink } from "../../lib/openExternalUrl";
 import { NativeScrollView } from "../../native/NativeScrollViewMarker";
 import { fileListTabAtom, saveMobilePreferences } from "../../state/preferences";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -52,11 +55,13 @@ function RecentFileRow(props: {
   readonly onPress: () => void;
 }) {
   const gt = useGT();
-  const name = fileDisplayName(props.file.path);
-  const folder = props.file.path.slice(0, props.file.path.length - name.length).replace(/\/$/, "");
+  const web = props.file.url === undefined ? null : webLinkLabel(props.file.url);
+  const name = web?.name ?? fileDisplayName(props.file.path);
+  const folder =
+    web?.host ?? props.file.path.slice(0, props.file.path.length - name.length).replace(/\/$/, "");
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={web ? "link" : "button"}
       accessibilityLabel={
         props.file.changed ? `${props.file.path}, ${gt`Changed in this chat`}` : props.file.path
       }
@@ -69,7 +74,16 @@ function RecentFileRow(props: {
           props.file.changed ? "bg-warning" : "bg-transparent",
         )}
       />
-      <PierreEntryIcon path={props.file.path} kind="file" size={17} />
+      {web ? (
+        <SymbolView
+          name="globe"
+          size={15}
+          tintColorClassName="accent-icon-muted"
+          type="monochrome"
+        />
+      ) : (
+        <PierreEntryIcon path={props.file.path} kind="file" size={17} />
+      )}
       <View className="min-w-0 flex-1">
         <Text className="text-sm font-t3-medium text-foreground-secondary" numberOfLines={1}>
           {name}
@@ -89,7 +103,7 @@ function RecentFileRow(props: {
   );
 }
 
-/** Files the agent read or changed in the selected thread, newest first. */
+/** Files the agent read, changed or linked to in the selected thread, and web pages it linked to, newest first. */
 export function RecentFilesList(props: {
   readonly cwd: string;
   readonly header: ReactNode;
@@ -114,7 +128,12 @@ export function RecentFilesList(props: {
       estimatedItemSize={Platform.OS === "android" ? 48 : 46}
       contentContainerStyle={{ paddingTop: 8, paddingBottom: 8 }}
       renderItem={({ item }) => (
-        <RecentFileRow file={item} onPress={() => props.onSelectFile(item.path)} />
+        <RecentFileRow
+          file={item}
+          onPress={() =>
+            item.url === undefined ? props.onSelectFile(item.path) : void tryOpenWebLink(item.url)
+          }
+        />
       )}
       ListHeaderComponent={<>{props.header}</>}
       ListEmptyComponent={
