@@ -7,18 +7,9 @@ import {
   type ThreadId,
 } from "@t3tools/contracts";
 import { useGT } from "gt-react-native";
-import { memo, useEffect, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { Pressable, View } from "react-native";
-import Animated, {
-  Easing,
-  FadeInDown,
-  FadeOut,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withTiming,
-  type SharedValue,
-} from "react-native-reanimated";
+import Animated, { FadeInDown, FadeOut } from "react-native-reanimated";
 
 import { ComposerSurface } from "../../components/ComposerSurface";
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
@@ -35,14 +26,8 @@ import { environmentThreadShells } from "../../state/threads";
 import { useOpenLinkedThread } from "../threads/useOpenLinkedThread";
 import { getReadAloudAway, scrollToReadAloud, subscribeReadAloudAway } from "./readAloudFollow";
 
-// The same meter as web's player: newest level on the right, bars resting at a fifth.
-const WAVEFORM_BAR_COUNT = 24;
-const WAVEFORM_HEIGHT = 16;
-const WAVEFORM_REST_SCALE = 0.2;
-const WAVEFORM_TIMING = { duration: 100, easing: Easing.out(Easing.quad) };
-const WAVEFORM_BAR_IDS = Array.from({ length: WAVEFORM_BAR_COUNT }, (_, index) => String(index));
-const SILENT_LEVELS: ReadonlyArray<number> = Array<number>(WAVEFORM_BAR_COUNT).fill(0);
-const BAR_SHAPE = { borderRadius: 22, borderCurve: "circular", overflow: "hidden" } as const;
+// Thumb-sized: the controls are pressed while holding the phone one-handed.
+const BAR_SHAPE = { borderRadius: 32, borderCurve: "circular", overflow: "hidden" } as const;
 
 /** The thread a read-aloud id belongs to: `environment:thread:...`; null for the settings preview. */
 function readingThread(id: string) {
@@ -95,16 +80,6 @@ function ReadAloudBarControls(props: {
   const savePreferences = useAtomCommand(saveMobilePreferences);
   const settings = useReadAloudSettings();
   const away = useSyncExternalStore(subscribeReadAloudAway, getReadAloudAway);
-  const levels = useSharedValue(SILENT_LEVELS);
-  const silent = useSharedValue(SILENT_LEVELS);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- feeds the playback's loudness to the waveform's shared value, which moves the bars without re-rendering
-  useEffect(() => {
-    let history = SILENT_LEVELS;
-    return readAloudController.subscribeLevel((level) => {
-      history = [...history.slice(1), level];
-      levels.set(history);
-    });
-  }, [levels]);
 
   const reportError = () => alertReadAloudError(id, gt`Could not read aloud`);
   const changeSpeed = (speed: number) => {
@@ -120,21 +95,22 @@ function ReadAloudBarControls(props: {
       <View
         accessibilityRole="toolbar"
         accessibilityLabel={gt`Read aloud`}
-        className="h-11 flex-row items-center"
+        className="h-16 flex-row items-center gap-2 px-1.5"
       >
         {status === "loading" ? (
           <View
             accessible
             accessibilityLabel={gt`Preparing speech`}
             accessibilityState={{ busy: true }}
-            className="h-11 w-11 items-center justify-center"
+            className="h-13 w-13 items-center justify-center rounded-full bg-primary"
           >
-            <AppActivityIndicator size="small" colorClassName="accent-icon-muted" />
+            <AppActivityIndicator size="small" colorClassName="accent-primary-foreground" />
           </View>
         ) : (
           <BarButton
             label={status === "playing" ? gt`Pause reading` : gt`Resume reading`}
             icon={status === "playing" ? "pause.fill" : "play.fill"}
+            primary
             onPress={() => {
               if (status === "playing") return readAloudController.pause();
               void readAloudController.resume().then(reportError);
@@ -149,17 +125,17 @@ function ReadAloudBarControls(props: {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={gt`Jump to current`}
-              className="h-11 min-w-0 shrink flex-row items-center gap-1 active:opacity-70"
+              className="h-13 min-w-0 shrink flex-row items-center gap-1.5 active:opacity-70"
               onPress={scrollToReadAloud}
             >
               <SymbolView
                 name={away.side === "above" ? "arrow.up" : "arrow.down"}
-                size={12}
+                size={14}
                 tintColorClassName="accent-icon"
                 type="monochrome"
               />
               <Text
-                className="min-w-0 shrink font-t3-medium text-sm text-foreground"
+                className="min-w-0 shrink font-t3-medium text-base text-foreground"
                 numberOfLines={1}
               >
                 {gt`Jump to current`}
@@ -167,7 +143,7 @@ function ReadAloudBarControls(props: {
             </Pressable>
           ) : (
             <Text
-              className="min-w-0 shrink font-t3-medium text-sm text-foreground"
+              className="min-w-0 shrink font-t3-medium text-base text-foreground"
               numberOfLines={1}
             >
               {status === "loading"
@@ -178,7 +154,6 @@ function ReadAloudBarControls(props: {
             </Text>
           )}
         </View>
-        <ReadAloudWaveform levels={status === "playing" ? levels : silent} />
         <Menu
           accessible
           accessibilityRole="button"
@@ -191,9 +166,9 @@ function ReadAloudBarControls(props: {
           }))}
           onPressAction={({ nativeEvent }) => changeSpeed(Number(nativeEvent.event))}
         >
-          {/* As wide as the widest speed, so picking one never moves the waveform. */}
-          <View className="h-11 w-17 flex-row items-center justify-end gap-1">
-            <Text className="font-t3-medium text-sm tabular-nums text-foreground-secondary">
+          {/* As wide as the widest speed, so picking one never moves the buttons. */}
+          <View className="h-11 w-18 flex-row items-center justify-center gap-1 rounded-full bg-subtle-strong">
+            <Text className="font-t3-medium text-base tabular-nums text-foreground">
               {speedLabel}
             </Text>
             <SymbolView
@@ -218,7 +193,7 @@ function ReadingElsewhere(props: { readonly thread: ScopedThreadRef }) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={gt`Open the chat being read`}
-      className="h-11 min-w-0 shrink flex-row items-center gap-1 active:opacity-70"
+      className="h-13 min-w-0 shrink flex-row items-center gap-1.5 active:opacity-70"
       onPress={() =>
         openThread({
           environmentId: String(props.thread.environmentId),
@@ -228,11 +203,11 @@ function ReadingElsewhere(props: { readonly thread: ScopedThreadRef }) {
     >
       <SymbolView
         name="arrow.up.right"
-        size={12}
+        size={14}
         tintColorClassName="accent-icon"
         type="monochrome"
       />
-      <Text className="min-w-0 shrink font-t3-medium text-sm text-foreground" numberOfLines={1}>
+      <Text className="min-w-0 shrink font-t3-medium text-base text-foreground" numberOfLines={1}>
         {title ?? gt`Another chat`}
       </Text>
     </Pressable>
@@ -242,64 +217,22 @@ function ReadingElsewhere(props: { readonly thread: ScopedThreadRef }) {
 function BarButton(props: {
   readonly label: string;
   readonly icon: AppSymbolName;
+  readonly primary?: boolean;
   readonly onPress: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={props.label}
-      className="h-11 w-11 items-center justify-center active:opacity-70"
+      className={`h-13 w-13 items-center justify-center rounded-full active:opacity-70 ${props.primary ? "bg-primary" : "bg-subtle-strong"}`}
       onPress={props.onPress}
     >
       <SymbolView
         name={props.icon}
-        size={13}
-        tintColorClassName="accent-foreground-secondary"
+        size={props.primary ? 22 : 16}
+        tintColorClassName={props.primary ? "accent-primary-foreground" : "accent-foreground"}
         type="monochrome"
       />
     </Pressable>
   );
 }
-
-const ReadAloudWaveform = memo(function ReadAloudWaveform(props: {
-  readonly levels: SharedValue<ReadonlyArray<number>>;
-}) {
-  return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      className="h-11 flex-row items-center justify-end gap-0.5"
-    >
-      {WAVEFORM_BAR_IDS.map((id, index) => (
-        <WaveformBar key={id} levels={props.levels} index={index} />
-      ))}
-    </View>
-  );
-});
-
-const WaveformBar = memo(function WaveformBar(props: {
-  readonly levels: SharedValue<ReadonlyArray<number>>;
-  readonly index: number;
-}) {
-  const { levels, index } = props;
-  const reducedMotion = useReducedMotion();
-  const style = useAnimatedStyle(() => {
-    const level = levels.value[index] ?? 0;
-    return {
-      opacity: withTiming(0.3 + level * 0.55, WAVEFORM_TIMING),
-      transform: [
-        {
-          scaleY: reducedMotion
-            ? 0.4
-            : withTiming(Math.max(WAVEFORM_REST_SCALE, level), WAVEFORM_TIMING),
-        },
-      ],
-    };
-  });
-  return (
-    <Animated.View
-      className="w-0.5 rounded-full bg-foreground"
-      style={[{ height: WAVEFORM_HEIGHT }, style]}
-    />
-  );
-});
