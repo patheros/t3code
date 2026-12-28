@@ -349,8 +349,18 @@ export function ImageFeedbackSheet(props: {
         <View
           className="flex-1 overflow-hidden"
           onLayout={(event) => {
-            setBox(event.nativeEvent.layout);
-            setZoom(null);
+            const next = event.nativeEvent.layout;
+            setBox(next);
+            // The keyboard shrinks the box; keep the same part of the image in view.
+            if (!frame || !size || !zoomState) return;
+            const resized = fitImage(next, size);
+            const ratio = resized.width / frame.width;
+            setZoom(
+              clampView(
+                { scale: zoomState.scale, x: zoomState.x * ratio, y: zoomState.y * ratio },
+                resized,
+              ),
+            );
           }}
           onPointerDown={(event) => {
             penDown.current = event.nativeEvent.pointerType === "pen";
