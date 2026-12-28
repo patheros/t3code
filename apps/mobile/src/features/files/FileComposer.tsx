@@ -8,7 +8,9 @@ import { useGT } from "gt-react-native";
 import { useRef, useState } from "react";
 import { View } from "react-native";
 
-import { AppText as Text, AppTextInput as TextInput } from "../../components/ui/AppText";
+import { ComposerEditor } from "../../components/ComposerEditor";
+import { useComposerTextStyle } from "../../components/ComposerSurface";
+import { AppText as Text } from "../../components/ui/AppText";
 import { IconButton } from "../../components/ui/IconButton";
 import { scopedThreadKey } from "../../lib/scopedEntities";
 import {
@@ -18,7 +20,11 @@ import {
   useComposerDraft,
 } from "../../state/use-composer-drafts";
 import { useSelectedThreadVisibleTurnItems } from "../../state/use-thread-detail";
+import { useComposerTextRole } from "../settings/appearance/useScaledTextRole";
 import { threadSend } from "./threadSendRegistry";
+
+// Many cites make a long draft; past this many lines the box scrolls instead of growing.
+const MAX_EDITOR_LINES = 6;
 
 function draftPreview(text: string): string {
   let preview = text;
@@ -60,6 +66,9 @@ export function FileComposer(props: {
   // The draft as it was before this typing: the ref for keystrokes, the state for the preview.
   const base = useRef<string | null>(null);
   const [shownBase, setShownBase] = useState<string | null>(null);
+  const bodyText = useComposerTextRole();
+  const textStyle = useComposerTextStyle(bodyText);
+  const [contentHeight, setContentHeight] = useState(0);
   const editsDraft = plain && shownBase === null;
   const preview = editsDraft ? "" : draftPreview(shownBase ?? draft.text);
 
@@ -106,6 +115,7 @@ export function FileComposer(props: {
     else props.onOpenChat();
   };
   const canSend = draft.text.trim().length > 0;
+  const value = editsDraft ? draft.text : added;
 
   return (
     <View className="gap-1.5 rounded-[18px] border border-border bg-sheet px-2.5 py-2 shadow-sm">
@@ -120,15 +130,28 @@ export function FileComposer(props: {
         </Text>
       ) : null}
       <View className="flex-row items-end gap-1.5">
-        <TextInput
-          className="min-h-10 flex-1 py-2 text-sm"
-          multiline
-          value={editsDraft ? draft.text : added}
-          onChangeText={changeText}
-          onEndEditing={finishAdding}
-          placeholder={gt`Message the agent`}
-          accessibilityLabel={gt`Message the agent`}
-        />
+        <View className="flex-1 py-2">
+          <ComposerEditor
+            multiline
+            scrollEnabled
+            value={value}
+            onChangeText={changeText}
+            onBlur={finishAdding}
+            placeholder={gt`Message the agent`}
+            contentInsetVertical={0}
+            onContentSizeChange={({ height }) => setContentHeight(height)}
+            style={{
+              height: Math.max(
+                bodyText.lineHeight,
+                Math.min(
+                  bodyText.lineHeight * MAX_EDITOR_LINES,
+                  value.length === 0 ? 0 : contentHeight,
+                ),
+              ),
+            }}
+            textStyle={textStyle}
+          />
+        </View>
         <IconButton
           accessibilityLabel={gt`Send`}
           icon="arrow.up"
