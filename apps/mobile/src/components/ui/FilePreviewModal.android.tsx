@@ -19,7 +19,7 @@ import type {
   ResolvedFilePreviewDocument,
 } from "./FilePreviewModal.types";
 import { FilePreviewSession } from "./FilePreviewSession";
-import { ImageFeedbackSheet } from "../ImageFeedbackSheet";
+import { ImageFeedbackSheet, type ImageViewport } from "../ImageFeedbackSheet";
 import { MediaPreviewHeader } from "../MediaPreviewHeader";
 import { SymbolView } from "./AppSymbol";
 
@@ -266,12 +266,18 @@ function ImagePreview(props: ImagePreviewProps) {
   );
   const [noted, setNoted] = useState<ReadonlySet<number>>(new Set());
   const [feedbackIndex, setFeedbackIndex] = useState<number | null>(null);
+  // Each image's zoom and pan in the viewer, so commenting opens on the part being looked at.
+  const views = useRef(new Map<string, ImageViewport>());
+  const [feedbackView, setFeedbackView] = useState<ImageViewport | undefined>(undefined);
+  const openFeedback = (index: number) => {
+    const uri = props.source.images[index]?.uri;
+    setFeedbackView(uri ? views.current.get(uri) : undefined);
+    setFeedbackIndex(index);
+  };
   const { onImageNote, onAttachFile } = props;
   const feedbackImage = feedbackIndex === null ? undefined : props.source.images[feedbackIndex];
   return (
-    <ImagePreviewContext
-      value={{ ...props, getSaveImageSignal, noted, openFeedback: setFeedbackIndex }}
-    >
+    <ImagePreviewContext value={{ ...props, getSaveImageSignal, noted, openFeedback }}>
       <ImageViewing
         {...imageViewingProps(props.source)}
         visible
@@ -279,6 +285,10 @@ function ImagePreview(props: ImagePreviewProps) {
         onRequestClose={props.onRequestClose}
         swipeToCloseEnabled={false}
         doubleTapToZoomEnabled
+        onImageViewChange={(image, view) => {
+          if (typeof image === "object" && "uri" in image && image.uri)
+            views.current.set(image.uri, view);
+        }}
         HeaderComponent={ImagePreviewHeader}
         {...(onImageNote && onAttachFile ? { FooterComponent: ImagePreviewFooter } : {})}
       />
@@ -286,6 +296,7 @@ function ImagePreview(props: ImagePreviewProps) {
         <ImageFeedbackSheet
           uri={feedbackImage.uri}
           name={feedbackImage.name ?? `${feedbackIndex + 1}`}
+          initialView={feedbackView}
           onAttachFile={onAttachFile}
           onAddNote={(note) => {
             onImageNote(feedbackImage.name ?? `${feedbackIndex + 1}`, note);

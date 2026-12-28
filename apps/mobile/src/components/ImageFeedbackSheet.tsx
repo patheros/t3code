@@ -45,6 +45,28 @@ interface Pinch {
 
 type Touches = GestureResponderEvent["nativeEvent"]["touches"];
 
+/** What part of an image is on screen: the zoom over fitting it, and the image point centered. */
+export interface ImageViewport {
+  readonly zoom: number;
+  /** Fractions of the image's width and height. */
+  readonly centerX: number;
+  readonly centerY: number;
+}
+
+const DOUBLE_TAP_MS = 300;
+
+/** Keeps a zoomed image covering the frame, so panning cannot slide it out of view. */
+function clampView(view: View2D, frame: { width: number; height: number }): View2D {
+  if (view.scale <= 1) return FIT;
+  const maxX = ((view.scale - 1) * frame.width) / 2;
+  const maxY = ((view.scale - 1) * frame.height) / 2;
+  return {
+    scale: view.scale,
+    x: Math.min(maxX, Math.max(-maxX, view.x)),
+    y: Math.min(maxY, Math.max(-maxY, view.y)),
+  };
+}
+
 function spread(touches: Touches) {
   const [a, b] = [touches[0]!, touches[1]!];
   return {
@@ -71,6 +93,8 @@ export function ImageFeedbackSheet(props: {
   readonly onAddNote: (note: string) => void;
   readonly onAttachFile: AttachPreviewFile;
   readonly onClose: () => void;
+  /** Opens on the part of the image the viewer showed. */
+  readonly initialView?: ImageViewport;
 }) {
   const gt = useGT();
   const insets = useSafeAreaInsets();
@@ -78,6 +102,11 @@ export function ImageFeedbackSheet(props: {
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const [strokes, setStrokes] = useState<readonly Stroke[]>([]);
   const [color, setColor] = useState<string>(INK[0]);
+  // The hand drags and zooms with one finger; the S Pen draws whichever tool is picked.
+  const [panning, setPanning] = useState(true);
+  const penDown = useRef(false);
+  const dragging = useRef<{ x: number; y: number; from: View2D } | null>(null);
+  const lastTap = useRef(0);
   const [note, setNote] = useState("");
   // The library tracks the keyboard inside Modal windows; React Native's Keyboard events do not.
   const keyboard = useKeyboardState((state) => (state.isVisible ? state.height : 0));
@@ -85,7 +114,8 @@ export function ImageFeedbackSheet(props: {
   const svg = useRef<Svg>(null);
   const drawing = useRef<string | null>(null);
   const pinch = useRef<Pinch | null>(null);
-  const [zoom, setZoom] = useState<View2D>(FIT);
+  // Null until the user moves the image: the view the sheet opened on.
+  const [zoomState, setZoom] = useState<View2D | null>(null);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reads the image's pixel size from the platform
   useEffect(() => {
@@ -99,6 +129,19 @@ export function ImageFeedbackSheet(props: {
   }, [props.uri]);
 
   const frame = box && size ? fitImage(box, size) : null;
+  const initial = props.initialView;
+  const zoom =
+    zoomState ??
+    (frame && initial
+      ? clampView(
+          {
+            scale: initial.zoom,
+            x: initial.zoom * frame.width * (0.5 - initial.centerX),
+            y: initial.zoom * frame.height * (0.5 - initial.centerY),
+          },
+          frame,
+        )
+      : FIT);
   // Frame point (unzoomed) under a point in the box; the zoom scales around the frame's center.
   const toFrame = (x: number, y: number) => {
     if (!frame) return { x: 0, y: 0 };
@@ -119,6 +162,16 @@ export function ImageFeedbackSheet(props: {
   const startTouch = (event: GestureResponderEvent) => {
     Keyboard.dismiss();
     if (event.nativeEvent.touches.length > 1) return;
+    if (panning && !penDown.current) {
+      const { locationX: x, locationY: y, timestamp } = event.nativeEvent;
+      if (timestamp - lastTap.current < DOUBLE_TAP_MS) {
+        lastTap.current = 0;
+        return zoomAround(x, y);
+      }
+      lastTap.current = timestamp;
+      dragging.current = { x, y, from: zoom };
+      return;
+    }
     const at = toImage(event.nativeEvent.locationX, event.nativeEvent.locationY);
     const stroke = {
       id: event.nativeEvent.timestamp,
@@ -132,6 +185,20 @@ export function ImageFeedbackSheet(props: {
   const moveTouch = (event: GestureResponderEvent) => {
     const { touches } = event.nativeEvent;
     if (touches.length > 1) return pinchTo(touches);
+    const drag = dragging.current;
+    if (drag && frame) {
+      const { locationX, locationY } = event.nativeEvent;
+      return setZoom(
+        clampView(
+          {
+            ...drag.from,
+            x: drag.from.x + locationX - drag.x,
+            y: drag.from.y + locationY - drag.y,
+          },
+          frame,
+        ),
+      );
+    }
     if (drawing.current === null) return;
     drawing.current += ` L${toImage(event.nativeEvent.locationX, event.nativeEvent.locationY)}`;
     const points = drawing.current;
@@ -142,22 +209,40 @@ export function ImageFeedbackSheet(props: {
     if (!frame) return;
     const { distance, mid } = spread(touches);
     if (pinch.current === null) {
+      dragging.current = null;
+      lastTap.current = 0;
       if (drawing.current !== null) setStrokes((current) => current.slice(0, -1));
       drawing.current = null;
       pinch.current = { distance: distance / zoom.scale, anchor: toFrame(mid.x, mid.y) };
       return;
     }
     const scale = Math.min(MAX_ZOOM, Math.max(1, distance / pinch.current.distance));
-    if (scale === 1) return setZoom(FIT);
-    const { anchor } = pinch.current;
-    setZoom({
-      scale,
-      x: mid.x - frame.left - frame.width / 2 - scale * (anchor.x - frame.width / 2),
-      y: mid.y - frame.top - frame.height / 2 - scale * (anchor.y - frame.height / 2),
-    });
+    setZoom(zoomedAt(scale, pinch.current.anchor, mid));
+  };
+  // The view at `scale` that puts the frame point `anchor` under the box point `at`.
+  const zoomedAt = (
+    scale: number,
+    anchor: { x: number; y: number },
+    at: { x: number; y: number },
+  ): View2D =>
+    frame
+      ? clampView(
+          {
+            scale,
+            x: at.x - frame.left - frame.width / 2 - scale * (anchor.x - frame.width / 2),
+            y: at.y - frame.top - frame.height / 2 - scale * (anchor.y - frame.height / 2),
+          },
+          frame,
+        )
+      : FIT;
+  const zoomAround = (x: number, y: number) => {
+    if (zoom.scale > 1) return setZoom(FIT);
+    setZoom(zoomedAt(2, toFrame(x, y), { x, y }));
   };
   const endTouch = () => {
     drawing.current = null;
+    dragging.current = null;
+    penDown.current = false;
     pinch.current = null;
   };
 
@@ -205,20 +290,33 @@ export function ImageFeedbackSheet(props: {
           <Text className="flex-1 font-t3-medium text-base text-white" numberOfLines={1}>
             {props.name}
           </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={gt`Move and zoom`}
+            accessibilityState={{ selected: panning }}
+            onPress={() => setPanning(true)}
+            className="size-10 items-center justify-center rounded-full"
+            style={{ backgroundColor: panning ? "rgba(255,255,255,0.25)" : undefined }}
+          >
+            <SymbolView name="hand.raised" size={20} tintColor="#ffffff" type="monochrome" />
+          </Pressable>
           {INK.map((ink) => (
             <Pressable
               key={ink}
               accessibilityRole="button"
               accessibilityLabel={gt`Pen color`}
-              accessibilityState={{ selected: ink === color }}
-              onPress={() => setColor(ink)}
+              accessibilityState={{ selected: !panning && ink === color }}
+              onPress={() => {
+                setColor(ink);
+                setPanning(false);
+              }}
               className="size-10 items-center justify-center"
             >
               <View
                 className="size-6 rounded-full"
                 style={{
                   backgroundColor: ink,
-                  borderWidth: ink === color ? 3 : 0,
+                  borderWidth: !panning && ink === color ? 3 : 0,
                   borderColor: "#ffffff",
                 }}
               />
@@ -252,7 +350,10 @@ export function ImageFeedbackSheet(props: {
           className="flex-1 overflow-hidden"
           onLayout={(event) => {
             setBox(event.nativeEvent.layout);
-            setZoom(FIT);
+            setZoom(null);
+          }}
+          onPointerDown={(event) => {
+            penDown.current = event.nativeEvent.pointerType === "pen";
           }}
           onStartShouldSetResponder={() => true}
           onMoveShouldSetResponder={() => true}
