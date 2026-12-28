@@ -64,8 +64,8 @@ const CASES: ReadonlyArray<readonly [markdown: string, html: string]> = [
     '<p dir="ltr"><a href="file:///C:/work/a.ts">file</a> and C:\\Users\\me\\.t3\\shot.png and *kept*</p>',
   ],
   [
-    "[Slime Recipe.pdf](C:\\Projects\\Slime\\Slime Recipe.pdf) or [Gift.pdf](C:/Downloads/Gift (green).pdf) and `[x](C:\\a b\\c.md)`",
-    '<p dir="ltr"><a href="file:///C:/Projects/Slime/Slime%20Recipe.pdf">Slime Recipe.pdf</a> or <a href="file:///C:/Downloads/Gift%20(green).pdf">Gift.pdf</a> and <code data-inline-code="" dir="ltr">[x](C:\\a b\\c.md)</code></p>',
+    "[Slime Recipe.pdf](C:\\Projects\\Slime\\Slime Recipe.pdf) or [Gift.pdf](C:/Downloads/Gift (green).pdf) or [m.md](/c/Rack/manual text.md) and `[x](C:\\a b\\c.md)`",
+    '<p dir="ltr"><a href="file:///C:/Projects/Slime/Slime%20Recipe.pdf">Slime Recipe.pdf</a> or <a href="file:///C:/Downloads/Gift%20(green).pdf">Gift.pdf</a> or <a href="/c/Rack/manual%20text.md">m.md</a> and <code data-inline-code="" dir="ltr">[x](C:\\a b\\c.md)</code></p>',
   ],
   [
     "See <G:\\My Drive\\walls zoom.png> and `<C:\\a b\\c.md>`",

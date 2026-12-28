@@ -64,6 +64,7 @@ describe("parseMarkdownFileLink", () => {
     ["a,b.md", "a,b.md"],
     ["hi!.md", "hi!.md"],
     ["odd/C%23.md", "odd/C#.md"],
+    ["/c/Rack/manual%20text.md", "c:/Rack/manual text.md"],
   ])("recognizes %s as a file", (href, path) => {
     expect(parseMarkdownFileLink(href)?.path).toBe(path);
   });

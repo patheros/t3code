@@ -502,6 +502,9 @@ export function parseMarkdownSandboxFileLink(href: string): FilePathPosition | n
 const STRAY_INVISIBLE_ABSOLUTE_PATH_PREFIX =
   /^[\u200B-\u200D\u2060\uFEFF]+(?=\/(?![\\/])|[A-Za-z]:[\\/])/;
 
+// Agents in Git Bash on Windows write `C:\work` as `/c/work`.
+const GIT_BASH_DRIVE_PREFIX = /^\/([A-Za-z])(?=\/)/;
+
 export function parseMarkdownFileLink(href: string): FilePathPosition | null {
   const normalized = normalizeMarkdownLinkDestination(href);
   if (normalized.length === 0 || normalized.startsWith("#") || normalized.startsWith("//")) {
@@ -520,7 +523,7 @@ export function parseMarkdownFileLink(href: string): FilePathPosition | null {
       STRAY_INVISIBLE_ABSOLUTE_PATH_PREFIX,
       "",
     ),
-  );
+  ).replace(GIT_BASH_DRIVE_PREFIX, "$1:");
   const hash = safeDecodeURIComponent(trimAscii(source.hash));
   if (path.length === 0 || hasExternalScheme(path)) return null;
 
@@ -1205,10 +1208,10 @@ export const UNFINISHED_DRIVE_PATH = /(?:^|\W)[A-Za-z]:(?:[\\/]\S*)?$/;
 // with spaces must be written `<...>`. Agents often skip that; these spans read as links anyway.
 // The destination may hold balanced parentheses, as in `Gift (green).pdf`.
 const SPACED_PATH_LINK =
-  /(!?)\[([^[\]\n]+)\]\(((?:[A-Za-z]:[\\/]|\\\\[^\\\s]|~[\\/]|\/(?:Users|home|tmp|mnt|Volumes|workspaces?)\/)(?:[^()<>"\n]|\([^()<>"\n]*\))*? (?:[^()<>"\n]|\([^()<>"\n]*\))*?)\)/g;
+  /(!?)\[([^[\]\n]+)\]\(((?:[A-Za-z]:[\\/]|\\\\[^\\\s]|~[\\/]|\/(?:Users|home|tmp|mnt|Volumes|workspaces?|[A-Za-z])\/)(?:[^()<>"\n]|\([^()<>"\n]*\))*? (?:[^()<>"\n]|\([^()<>"\n]*\))*?)\)/g;
 // `<C:\My Files\a.pdf>`: autolinks need a URL scheme, so a bare path in angle brackets stays text.
 const ANGLED_PATH =
-  /<((?:[A-Za-z]:[\\/]|\\\\[^\\\s]|~[\\/]|\/(?:Users|home|tmp|mnt|Volumes|workspaces?)\/)[^<>"\n]*)>/g;
+  /<((?:[A-Za-z]:[\\/]|\\\\[^\\\s]|~[\\/]|\/(?:Users|home|tmp|mnt|Volumes|workspaces?|[A-Za-z])\/)[^<>"\n]*)>/g;
 
 /**
  * Paths agents mean as links that markdown leaves as text: link or image syntax whose
