@@ -8,7 +8,7 @@ import { useGT } from "gt-react-native";
 import { useRef, useState } from "react";
 import { View } from "react-native";
 
-import { ComposerEditor } from "../../components/ComposerEditor";
+import { ComposerEditor, type ComposerEditorSelection } from "../../components/ComposerEditor";
 import { useComposerTextStyle } from "../../components/ComposerSurface";
 import { AppText as Text } from "../../components/ui/AppText";
 import { IconButton } from "../../components/ui/IconButton";
@@ -21,6 +21,12 @@ import {
 } from "../../state/use-composer-drafts";
 import { useSelectedThreadVisibleTurnItems } from "../../state/use-thread-detail";
 import { useComposerTextRole } from "../settings/appearance/useScaledTextRole";
+import {
+  ComposerDictationButton,
+  ComposerDictationError,
+} from "../voice-input/ComposerDictationControl";
+import { useVoiceInputController } from "../voice-input/useVoiceInputController";
+import { resolveVoiceComposerPresentation } from "../voice-input/voiceInputPresentation";
 import { threadSend } from "./threadSendRegistry";
 
 // Many cites make a long draft; past this many lines the box scrolls instead of growing.
@@ -69,6 +75,7 @@ export function FileComposer(props: {
   const bodyText = useComposerTextRole();
   const textStyle = useComposerTextStyle(bodyText);
   const [contentHeight, setContentHeight] = useState(0);
+  const [selection, setSelection] = useState<ComposerEditorSelection>({ start: 0, end: 0 });
   const editsDraft = plain && shownBase === null;
   const preview = editsDraft ? "" : draftPreview(shownBase ?? draft.text);
 
@@ -116,6 +123,16 @@ export function FileComposer(props: {
   };
   const canSend = draft.text.trim().length > 0;
   const value = editsDraft ? draft.text : added;
+  const voiceInput = useVoiceInputController({
+    // Its own key, so the chat's composer underneath does not take the transcript.
+    ownerKey: `${threadKey}:file`,
+    label: props.relativePath,
+    readDraftMessage: () => value,
+    selection,
+    onChangeDraftMessage: changeText,
+    onChangeSelection: setSelection,
+  });
+  const voicePresentation = resolveVoiceComposerPresentation(voiceInput.state);
 
   return (
     <View className="gap-1.5 rounded-[18px] border border-border bg-sheet px-2.5 py-2 shadow-sm">
@@ -129,6 +146,11 @@ export function FileComposer(props: {
           {preview}
         </Text>
       ) : null}
+      <ComposerDictationError
+        error={voiceInput.state.phase === "error" ? voiceInput.state.error : null}
+        code={voiceInput.state.errorCode}
+        onDismiss={voiceInput.cancel}
+      />
       <View className="flex-row items-end gap-1.5">
         <View className="flex-1 py-2">
           <ComposerEditor
@@ -137,6 +159,7 @@ export function FileComposer(props: {
             value={value}
             onChangeText={changeText}
             onBlur={finishAdding}
+            onSelectionChange={setSelection}
             placeholder={gt`Message the agent`}
             contentInsetVertical={0}
             onContentSizeChange={({ height }) => setContentHeight(height)}
@@ -152,11 +175,19 @@ export function FileComposer(props: {
             textStyle={textStyle}
           />
         </View>
+        <ComposerDictationButton
+          state={voiceInput.state}
+          statusLabel={voicePresentation.statusLabel}
+          isAvailable={voiceInput.isAvailable}
+          onStart={voiceInput.start}
+          onStop={voiceInput.stop}
+          onCancel={voiceInput.cancel}
+        />
         <IconButton
           accessibilityLabel={gt`Send`}
           icon="arrow.up"
           variant="primary"
-          disabled={!canSend}
+          disabled={!canSend || voiceInput.blocksSubmission}
           onPress={send}
         />
       </View>
