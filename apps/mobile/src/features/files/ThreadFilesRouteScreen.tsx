@@ -75,7 +75,7 @@ import { FilePreviewLoading, FilePreviewNotice } from "./FilePreviewFeedback";
 import { FileMarkdownPreview } from "./FileMarkdownPreview";
 import { FileTreeBrowser } from "./FileTreeBrowser";
 import { FileListTabs, RecentFilesList, useFileListTab } from "./RecentFilesList";
-import { FileComposer } from "./FileComposer";
+import { FileComposer, fileComposerDraftKey } from "./FileComposer";
 import { appendComposerDraftLine } from "../../state/use-composer-drafts";
 import { scopedThreadKey } from "../../lib/scopedEntities";
 import { FILE_EDITOR_MAX_CHARS, FileEditor, useCanWriteFiles } from "./FileEditor";
@@ -1377,7 +1377,7 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
                         .map((line) => `> ${line}`)
                         .join("\n");
                       appendComposerDraftLine(
-                        scopedThreadKey(environmentId, threadId),
+                        fileComposerDraftKey(scopedThreadKey(environmentId, threadId)),
                         `\`${relativePath}\`:\n${quote}\n`,
                       );
                       setQuotedToastCount((count) => count + 1);
@@ -1432,7 +1432,6 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
                     environmentId={environmentId}
                     threadId={threadId}
                     relativePath={relativePath}
-                    onOpenChat={handleReturnToThread}
                   />
                 </View>
               </View>

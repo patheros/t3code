@@ -5,15 +5,16 @@ import {
   openFileContextRecord,
 } from "@t3tools/shared/composerContextReferences";
 import { useGT } from "gt-react-native";
-import { useRef, useState } from "react";
-import { View } from "react-native";
+import { useState } from "react";
+import { Pressable, View } from "react-native";
 
 import { ComposerEditor, type ComposerEditorSelection } from "../../components/ComposerEditor";
 import { useComposerTextStyle } from "../../components/ComposerSurface";
 import { AppText as Text } from "../../components/ui/AppText";
-import { IconButton } from "../../components/ui/IconButton";
 import { scopedThreadKey } from "../../lib/scopedEntities";
 import {
+  appendComposerDraftLine,
+  clearComposerDraft,
   getComposerDraftSnapshot,
   setComposerDraftText,
   insertComposerDraftContext,
@@ -27,7 +28,6 @@ import {
 } from "../voice-input/ComposerDictationControl";
 import { useVoiceInputController } from "../voice-input/useVoiceInputController";
 import { resolveVoiceComposerPresentation } from "../voice-input/voiceInputPresentation";
-import { threadSend } from "./threadSendRegistry";
 
 // Many cites make a long draft; past this many lines the box scrolls instead of growing.
 const MAX_EDITOR_LINES = 6;
@@ -53,55 +53,35 @@ function latestReply(items: ReturnType<typeof useSelectedThreadVisibleTurnItems>
   return null;
 }
 
-/** A thin composer on the file screen. It writes to the thread's chat draft and sends it from the chat. */
+/** The file screen's own draft: cites and notes collect here until Add moves them to the chat. */
+export function fileComposerDraftKey(threadKey: string): string {
+  return `${threadKey}:file`;
+}
+
+/** A thin composer on the file screen. Add puts what it holds into the chat's draft, unsent. */
 export function FileComposer(props: {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
   /** Workspace-relative path of the open file. */
   readonly relativePath: string;
-  readonly onOpenChat: () => void;
 }) {
   const gt = useGT();
   const threadKey = scopedThreadKey(props.environmentId, props.threadId);
+  const noteKey = fileComposerDraftKey(threadKey);
   const draft = useComposerDraft(threadKey);
+  const value = useComposerDraft(noteKey).text;
   const reply = latestReply(useSelectedThreadVisibleTurnItems());
-  // Plain text is the chat's draft itself. A draft with cites, which a text box cannot show,
-  // stays a preview line, and what the user types goes after it as they type.
-  const plain = collectComposerContextReferences(draft.text).length === 0;
-  const [added, setAdded] = useState("");
-  // The draft as it was before this typing: the ref for keystrokes, the state for the preview.
-  const base = useRef<string | null>(null);
-  const [shownBase, setShownBase] = useState<string | null>(null);
+  const preview = draftPreview(draft.text);
   const bodyText = useComposerTextRole();
   const textStyle = useComposerTextStyle(bodyText);
   const [contentHeight, setContentHeight] = useState(0);
   const [selection, setSelection] = useState<ComposerEditorSelection>({ start: 0, end: 0 });
-  const editsDraft = plain && shownBase === null;
-  const preview = editsDraft ? "" : draftPreview(shownBase ?? draft.text);
 
-  const changeText = (value: string) => {
-    if (editsDraft) {
-      setComposerDraftText(threadKey, value);
-      return;
-    }
-    if (base.current === null) {
-      base.current = getComposerDraftSnapshot(threadKey).text;
-      setShownBase(base.current);
-    }
-    setAdded(value);
-    const before = base.current;
-    setComposerDraftText(
-      threadKey,
-      value.length === 0 ? before : before.trim().length > 0 ? `${before}\n${value}` : value,
-    );
-  };
-  const finishAdding = () => {
-    base.current = null;
-    setShownBase(null);
-    setAdded("");
-  };
-  const send = () => {
-    finishAdding();
+  const changeText = (next: string) => setComposerDraftText(noteKey, next);
+  const add = () => {
+    const note = getComposerDraftSnapshot(noteKey).text.trim();
+    if (note.length === 0) return;
+    appendComposerDraftLine(threadKey, note);
     // The chip tells the agent which file the user is looking at; see openFileContextRecord.
     const record = openFileContextRecord(props.relativePath);
     const current = getComposerDraftSnapshot(threadKey).text;
@@ -117,12 +97,9 @@ export function FileComposer(props: {
         { text: current, start: current.length, end: current.length },
       );
     }
-    const sendDraft = threadSend(threadKey);
-    if (sendDraft) sendDraft();
-    else props.onOpenChat();
+    clearComposerDraft(noteKey);
   };
-  const canSend = draft.text.trim().length > 0;
-  const value = editsDraft ? draft.text : added;
+  const canAdd = value.trim().length > 0;
   const voiceInput = useVoiceInputController({
     // Its own key, so the chat's composer underneath does not take the transcript.
     ownerKey: `${threadKey}:file`,
@@ -158,7 +135,6 @@ export function FileComposer(props: {
             scrollEnabled
             value={value}
             onChangeText={changeText}
-            onBlur={finishAdding}
             onSelectionChange={setSelection}
             placeholder={gt`Message the agent`}
             contentInsetVertical={0}
@@ -183,13 +159,16 @@ export function FileComposer(props: {
           onStop={voiceInput.stop}
           onCancel={voiceInput.cancel}
         />
-        <IconButton
-          accessibilityLabel={gt`Send`}
-          icon="arrow.up"
-          variant="primary"
-          disabled={!canSend || voiceInput.blocksSubmission}
-          onPress={send}
-        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={gt`Add to message`}
+          disabled={!canAdd || voiceInput.blocksSubmission}
+          onPress={add}
+          className="h-10 flex-row items-center justify-center rounded-full bg-primary px-4 active:opacity-70"
+          style={{ opacity: canAdd ? 1 : 0.4 }}
+        >
+          <Text className="font-t3-medium text-primary-foreground">{gt`Add`}</Text>
+        </Pressable>
       </View>
     </View>
   );

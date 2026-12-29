@@ -209,9 +209,9 @@ export function ReviewCommentComposerSheet(props: ReviewCommentComposerSheetProp
                 onPress={handleQuote}
               />
               <ControlPill
-                accessibilityLabel={gt({ context: "verb, submit button" })`Comment`}
-                icon="arrow.up"
-                label={gt({ context: "verb, submit button" })`Comment`}
+                accessibilityLabel={gt`Add to message`}
+                icon="plus"
+                label={gt`Add`}
                 variant="primary"
                 disabled={!canSubmit}
                 onPress={handleSubmit}
