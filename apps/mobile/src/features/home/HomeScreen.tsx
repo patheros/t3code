@@ -146,6 +146,9 @@ interface HomeScreenProps {
   readonly onOpenThread: OpenThread;
   readonly projects: ReadonlyArray<EnvironmentProject>;
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
+  /** Open threads the activity window hides, by `environmentId:projectId`. */
+  readonly olderCountByProject?: ReadonlyMap<string, number>;
+  readonly onShowOlderInProjects?: (projectKeys: ReadonlyArray<string>) => void;
   readonly pendingTasks: ReadonlyArray<PendingNewTask>;
   readonly catalogState: WorkspaceState;
   readonly environments: ReadonlyArray<
@@ -496,6 +499,7 @@ export function HomeScreen(props: HomeScreenProps) {
     scopeByKey: folderScopeByKey,
     preferredProjectKey: preferredFolderProjectKey,
     toggleShowAll: toggleProjectFolderShowAll,
+    showOlder: showOlderInProjectFolder,
     resolveNewThreadProject,
   } = useThreadListProjectFolders({
     enabled: boringSidebarEnabled,
@@ -504,6 +508,8 @@ export function HomeScreen(props: HomeScreenProps) {
     filterScopes: v2FilterScopes,
     collapsedKeys: collapsedProjectFolderKeys,
     selectedThreadKey,
+    olderCountByProject: props.olderCountByProject,
+    onShowOlder: props.onShowOlderInProjects,
   });
   const now = useThreadListNow(props.threads);
   const listEnvironments = useAtomValue(threadListEnvironmentsAtom);
@@ -718,6 +724,7 @@ export function HomeScreen(props: HomeScreenProps) {
         onNewThreadInProject,
         onToggle: toggleProjectFolder,
         onToggleShowAll: toggleProjectFolderShowAll,
+        onShowOlder: showOlderInProjectFolder,
         pane: sidebarSurface ? "sidebar" : "screen",
         folderMenu: (scope) =>
           projectFolderMenu({

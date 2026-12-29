@@ -1,5 +1,4 @@
 import { toggleProjectFilterKey } from "../home/home-list-project-filter";
-import { useNowMinuteMs } from "../../lib/clock";
 import { useNavigation } from "@react-navigation/native";
 import { useGT, useMessages } from "gt-react-native";
 import { useActiveNewTask } from "../../state/active-new-task";
@@ -67,11 +66,11 @@ import { useThreadJumpShortcuts } from "../keyboard/threadKeyboardShortcuts";
 import { requestThreadMessageJump } from "./threadMessageJump";
 import { useThreadListSearchMatches } from "./useThreadListSearchMatches";
 import { THREAD_ACTIVITY_WINDOW_HOURS, useHomeListOptions } from "../home/home-list-options";
+import { useActivityWindowThreads } from "../home/useActivityWindowThreads";
 import {
   combineHomeProjectScopes,
   resolveHomeProjectFilterScopes,
 } from "@t3tools/client-runtime/state/home-project-scopes";
-import { isThreadInActivityWindow } from "@t3tools/client-runtime/state/thread-activity-window";
 import { useAtomValueWhileVisible } from "../home/home-route-visibility";
 import {
   buildHomeListFilterMenuItems,
@@ -228,14 +227,10 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     useHomeListOptions(availableEnvironmentIds);
   // Search reaches every thread; the activity window only trims the resting list.
   const activityWithinHours = searching ? null : options.activityWithinHours;
-  // Rechecked each minute, so a thread ages out without new activity elsewhere.
-  const nowMs = useNowMinuteMs(activityWithinHours !== null);
-  const threads = useMemo(() => {
-    if (activityWithinHours === null) return loadedThreads;
-    return loadedThreads.filter((thread) =>
-      isThreadInActivityWindow(thread, { nowMs, withinHours: activityWithinHours }),
-    );
-  }, [loadedThreads, activityWithinHours, nowMs]);
+  const { threads, olderCountByProject, showOlderInProjects } = useActivityWindowThreads(
+    loadedThreads,
+    activityWithinHours,
+  );
   const launchingThreads = useLaunchingThreads(threads);
   const searchEnvironmentIds =
     options.selectedEnvironmentId === null
@@ -364,6 +359,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     scopeByKey: folderScopeByKey,
     preferredProjectKey: preferredFolderProjectKey,
     toggleShowAll: toggleProjectFolderShowAll,
+    showOlder: showOlderInProjectFolder,
     resolveNewThreadProject,
   } = useThreadListProjectFolders({
     enabled: boringSidebarEnabled,
@@ -372,6 +368,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     filterScopes: selectedProjectScopes,
     collapsedKeys: collapsedProjectFolderKeys,
     selectedThreadKey,
+    olderCountByProject,
+    onShowOlder: showOlderInProjects,
   });
   const now = useThreadListNow(threads);
   const {
@@ -717,6 +715,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
           onNewThreadInProject,
           onToggle: toggleProjectFolder,
           onToggleShowAll: toggleProjectFolderShowAll,
+          onShowOlder: showOlderInProjectFolder,
           pane: "sidebar",
           folderMenu: (scope) =>
             projectFolderMenu({

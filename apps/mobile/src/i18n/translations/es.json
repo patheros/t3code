@@ -13073,6 +13073,16 @@
   "b93a0fc300745519": "No se pudieron sincronizar los mensajes",
   "31bba4f1e8eedc76": "Sincronizando mensajes…",
   "df4264a13829e7f0": "Cargando mensajes…",
+  "ffffd4dc3058b332": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Mostrar ", ["count"], " hilo anterior"],
+        "other": ["Mostrar ", ["count"], " hilos anteriores"]
+      }
+    ]
+  ],
   "ed12ae36a17a12b7": [
     [
       "count",

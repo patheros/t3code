@@ -21,6 +21,24 @@ const ALWAYS_SHOWN_STATUSES: ReadonlySet<ThreadListStatus> = new Set([
   "working",
 ]);
 
+/** Open threads an activity window hides, counted by `environmentId:projectId`. */
+export function countThreadsOutsideActivityWindow(
+  threads: ReadonlyArray<
+    ThreadActivityWindowInput &
+      Pick<EnvironmentThreadShell, "environmentId" | "projectId" | "settledOverride">
+  >,
+  input: { readonly nowMs: number; readonly withinHours: number | null },
+): Map<string, number> {
+  const counts = new Map<string, number>();
+  if (input.withinHours === null) return counts;
+  for (const thread of threads) {
+    if (thread.settledOverride === "settled" || isThreadInActivityWindow(thread, input)) continue;
+    const key = `${thread.environmentId}:${thread.projectId}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return counts;
+}
+
 /**
  * Whether a thread stays listed under an activity window. Pinned, running, unread threads and
  * ones waiting on the user stay whatever their age.

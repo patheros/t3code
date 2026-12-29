@@ -13123,6 +13123,16 @@
   "b93a0fc300745519": "Impossible de synchroniser les messages",
   "31bba4f1e8eedc76": "Synchronisation des messages…",
   "df4264a13829e7f0": "Chargement des messages…",
+  "ffffd4dc3058b332": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Afficher ", ["count"], " fil plus ancien"],
+        "other": ["Afficher ", ["count"], " fils plus anciens"]
+      }
+    ]
+  ],
   "ed12ae36a17a12b7": [
     [
       "count",

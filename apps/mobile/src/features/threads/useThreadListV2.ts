@@ -450,8 +450,20 @@ export function useThreadListProjectFolders(input: {
   readonly filterScopes: ReadonlyArray<HomeProjectScope> | null;
   readonly collapsedKeys: ReadonlySet<string>;
   readonly selectedThreadKey: string | null;
+  /** Open threads the activity window hides, by `environmentId:projectId`. */
+  readonly olderCountByProject?: ReadonlyMap<string, number>;
+  /** Lists a folder's hidden older threads; given its `environmentId:projectId` keys. */
+  readonly onShowOlder?: (projectKeys: ReadonlyArray<string>) => void;
 }) {
-  const { enabled, projectScopes, threads, filterScopes, collapsedKeys, selectedThreadKey } = input;
+  const {
+    enabled,
+    projectScopes,
+    threads,
+    filterScopes,
+    collapsedKeys,
+    selectedThreadKey,
+    olderCountByProject,
+  } = input;
   const [showAllKeys, setShowAllKeys] = useState<ReadonlySet<string>>(() => new Set());
   const scopeByKey = useMemo(() => {
     if (!enabled) return EMPTY_PROJECT_SCOPES;
@@ -473,8 +485,17 @@ export function useThreadListProjectFolders(input: {
       groups: toProjectFolderGroups(scopes, filterScopes !== null),
       collapsedKeys,
       showAllKeys,
+      ...(olderCountByProject ? { olderCountByProject } : {}),
     };
-  }, [enabled, projectScopes, threads, filterScopes, collapsedKeys, showAllKeys]);
+  }, [
+    enabled,
+    projectScopes,
+    threads,
+    filterScopes,
+    collapsedKeys,
+    showAllKeys,
+    olderCountByProject,
+  ]);
   const selectedThread =
     selectedThreadKey === null
       ? undefined
@@ -495,6 +516,13 @@ export function useThreadListProjectFolders(input: {
       ? scopedProjectKey(preferredProjectRef.environmentId, preferredProjectRef.projectId)
       : null,
     toggleShowAll,
+    showOlder: (folderKey: string) => {
+      const group = projectFolders?.groups.find((candidate) => candidate.key === folderKey);
+      if (!group) return;
+      input.onShowOlder?.(
+        group.memberProjectRefs.map((ref) => `${ref.environmentId}:${ref.projectId}`),
+      );
+    },
     resolveNewThreadProject: (
       scope: HomeProjectScope,
       canOperate: (environmentId: EnvironmentId) => boolean,

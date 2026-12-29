@@ -13066,6 +13066,16 @@
   "b93a0fc300745519": "Não foi possível sincronizar as mensagens",
   "31bba4f1e8eedc76": "Sincronizando mensagens…",
   "df4264a13829e7f0": "Carregando mensagens…",
+  "ffffd4dc3058b332": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Mostrar ", ["count"], " thread mais antiga"],
+        "other": ["Mostrar ", ["count"], " threads mais antigas"]
+      }
+    ]
+  ],
   "ed12ae36a17a12b7": [
     [
       "count",

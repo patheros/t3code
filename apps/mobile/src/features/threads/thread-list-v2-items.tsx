@@ -652,21 +652,34 @@ const ThreadListV2ProjectFolderHeader = memo(function ThreadListV2ProjectFolderH
 const ThreadListV2ProjectFolderMoreRow = memo(function ThreadListV2ProjectFolderMoreRow(props: {
   readonly folderKey: string;
   readonly hiddenCount: number;
+  readonly olderCount: number;
   readonly pane?: "screen" | "sidebar";
   readonly onPress: (folderKey: string) => void;
+  readonly onShowOlder: (folderKey: string) => void;
 }) {
   const gt = useGT();
   const sidebarPane = props.pane === "sidebar";
-  const count = props.hiddenCount;
+  const older = props.hiddenCount === 0 ? props.olderCount : 0;
+  const count = props.hiddenCount + older;
   const label =
-    count > 0
+    props.hiddenCount > 0
       ? gt`${plural({ count }, { one: part`Show ${{ count }} more`, other: part`Show ${{ count }} more` })}`
-      : gt`Show less`;
+      : older > 0
+        ? gt`${plural(
+            { count: older },
+            {
+              one: part`Show ${{ count: older }} older thread`,
+              other: part`Show ${{ count: older }} older threads`,
+            },
+          )}`
+        : gt`Show less`;
   return (
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="button"
-      onPress={() => props.onPress(props.folderKey)}
+      onPress={() =>
+        older > 0 ? props.onShowOlder(props.folderKey) : props.onPress(props.folderKey)
+      }
       className={cn(
         "min-h-9 flex-row items-center gap-2",
         sidebarPane ? "pl-[38px] pr-3" : "pl-[45px] pr-5",
@@ -701,6 +714,7 @@ export function renderThreadListV2ProjectFolderRow(input: {
   readonly onNewThreadInProject: (project: EnvironmentProject) => void;
   readonly onToggle: (folderKey: string) => void;
   readonly onToggleShowAll: (folderKey: string) => void;
+  readonly onShowOlder: (folderKey: string) => void;
   readonly pane: "screen" | "sidebar";
   /** The heading menu for a folder, if the list offers one. */
   readonly folderMenu?: (scope: HomeProjectScope) => FolderMenu;
@@ -710,7 +724,9 @@ export function renderThreadListV2ProjectFolderRow(input: {
       <ThreadListV2ProjectFolderMoreRow
         folderKey={input.item.folderKey}
         hiddenCount={input.item.hiddenCount}
+        olderCount={input.item.olderCount}
         onPress={input.onToggleShowAll}
+        onShowOlder={input.onShowOlder}
         pane={input.pane}
       />
     );

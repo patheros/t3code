@@ -14132,6 +14132,18 @@
   "b93a0fc300745519": "Nie udało się zsynchronizować wiadomości",
   "31bba4f1e8eedc76": "Synchronizowanie wiadomości…",
   "df4264a13829e7f0": "Ładowanie wiadomości…",
+  "ffffd4dc3058b332": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Pokaż ", ["count"], " starsze wątki"],
+        "many": ["Pokaż ", ["count"], " starszych wątków"],
+        "one": ["Pokaż ", ["count"], " starszy wątek"],
+        "other": ["Pokaż ", ["count"], " starszego wątku"]
+      }
+    ]
+  ],
   "ed12ae36a17a12b7": [
     [
       "count",

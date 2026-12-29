@@ -13117,6 +13117,16 @@
   "b93a0fc300745519": "Nachrichten konnten nicht synchronisiert werden",
   "31bba4f1e8eedc76": "Nachrichten werden synchronisiert…",
   "df4264a13829e7f0": "Nachrichten werden geladen…",
+  "ffffd4dc3058b332": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " älteren Thread anzeigen"],
+        "other": [["count"], " ältere Threads anzeigen"]
+      }
+    ]
+  ],
   "ed12ae36a17a12b7": [
     [
       "count",

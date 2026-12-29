@@ -1,5 +1,4 @@
 import { toggleProjectFilterKey } from "./home-list-project-filter";
-import { useNowMinuteMs } from "../../lib/clock";
 import { useAtomValue } from "@effect/atom-react";
 import { uuidv4 } from "../../lib/uuid";
 import { use } from "react";
@@ -34,6 +33,7 @@ import {
 } from "../layout/AdaptiveWorkspaceLayout";
 import { HomeScreen } from "./HomeScreen";
 import { THREAD_ACTIVITY_WINDOW_HOURS, useHomeListOptions } from "./home-list-options";
+import { useActivityWindowThreads } from "./useActivityWindowThreads";
 import {
   runWhenHomeCovered,
   useAtomValueWhileVisible,
@@ -41,7 +41,6 @@ import {
 } from "./home-route-visibility";
 import { buildHomeProjectScopes, sortHomeProjectScopes } from "./homeThreadList";
 import { resolveHomeProjectFilterScopes } from "@t3tools/client-runtime/state/home-project-scopes";
-import { isThreadInActivityWindow } from "@t3tools/client-runtime/state/thread-activity-window";
 import { useThreadListV2ShelfPreferences } from "../threads/use-thread-list-v2-shelf-preferences";
 import { usePendingTaskListActions } from "./usePendingTaskListActions";
 import { useThreadListActions } from "./useThreadListActions";
@@ -154,14 +153,10 @@ export function HomeRouteScreen() {
     useThreadListV2ShelfPreferences();
   // Search reaches every thread; the activity window only trims the resting list.
   const activityWithinHours = searching ? null : listOptions.activityWithinHours;
-  // Rechecked each minute, so a thread ages out without new activity elsewhere.
-  const nowMs = useNowMinuteMs(activityWithinHours !== null);
-  const threads = useMemo(() => {
-    if (activityWithinHours === null) return loadedThreads;
-    return loadedThreads.filter((thread) =>
-      isThreadInActivityWindow(thread, { nowMs, withinHours: activityWithinHours }),
-    );
-  }, [loadedThreads, activityWithinHours, nowMs]);
+  const { threads, olderCountByProject, showOlderInProjects } = useActivityWindowThreads(
+    loadedThreads,
+    activityWithinHours,
+  );
   const selectedEnvironmentId = listOptions.selectedEnvironmentId;
   const projectScopes = useMemo(
     () =>
@@ -321,6 +316,8 @@ export function HomeRouteScreen() {
         selectedProjectKeys={selectedProjectKeys}
         selection={effectiveSelection}
         threads={threads}
+        olderCountByProject={olderCountByProject}
+        onShowOlderInProjects={showOlderInProjects}
         visible={visible}
       />
     </>

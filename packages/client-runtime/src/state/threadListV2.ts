@@ -389,6 +389,8 @@ export interface ThreadListV2ProjectFolders {
   }>;
   readonly collapsedKeys: ReadonlySet<string>;
   readonly showAllKeys: ReadonlySet<string>;
+  /** Open threads the activity window hides, by `environmentId:projectId`. */
+  readonly olderCountByProject?: ReadonlyMap<string, number>;
 }
 
 export interface ThreadListV2ProjectFolder {
@@ -397,6 +399,8 @@ export interface ThreadListV2ProjectFolder {
   readonly startIndex: number;
   readonly rowCount: number;
   readonly hiddenCount: number;
+  /** Open threads the activity window hides; the folder offers to show them. */
+  readonly olderCount: number;
   readonly dot: ProjectFolderDot | null;
   readonly canShowLess: boolean;
 }
@@ -428,7 +432,7 @@ export function buildProjectFolderSections(input: {
   readonly folders: ThreadListV2ProjectFolder[];
   readonly visibleThreads: EnvironmentThreadShell[];
 } {
-  const { groups, collapsedKeys, showAllKeys } = input.projectFolders;
+  const { groups, collapsedKeys, showAllKeys, olderCountByProject } = input.projectFolders;
   const groupIndexByProject = new Map<string, number>();
   groups.forEach((group, index) => {
     for (const ref of group.memberProjectRefs) {
@@ -445,7 +449,11 @@ export function buildProjectFolderSections(input: {
   for (let index = 0; index < groups.length; index += 1) {
     const group = groups[index]!;
     const threads = buckets[index]!;
-    if (threads.length === 0 && !group.keepEmpty) continue;
+    const olderCount = group.memberProjectRefs.reduce(
+      (sum, ref) => sum + (olderCountByProject?.get(`${ref.environmentId}:${ref.projectId}`) ?? 0),
+      0,
+    );
+    if (threads.length === 0 && olderCount === 0 && !group.keepEmpty) continue;
     const collapsed = collapsedKeys.has(group.key);
     const showAll = !collapsed && showAllKeys.has(group.key);
     const previewCount = collapsed ? 0 : PROJECT_FOLDER_PREVIEW_COUNT;
@@ -464,6 +472,7 @@ export function buildProjectFolderSections(input: {
       startIndex: input.startIndex + visibleThreads.length,
       rowCount: shown.length,
       hiddenCount: hiddenThreads.length,
+      olderCount,
       dot: resolveProjectFolderDot(hiddenThreads),
       canShowLess: showAll && hidden.length > 0,
     });
@@ -564,6 +573,8 @@ export interface ThreadListV2ProjectFolderMoreListItem {
   readonly key: string;
   readonly folderKey: string;
   readonly hiddenCount: number;
+  /** Shown once the preview is all listed: threads the activity window hides. */
+  readonly olderCount: number;
 }
 
 export type ThreadListV2ListItem<P extends ThreadListPendingTask = ThreadListPendingTask> =
@@ -595,12 +606,16 @@ export function spliceProjectFolderListItems<Item>(
       disabled: shelfDisabled,
     });
     out.push(...threadItems.slice(folder.startIndex, folder.startIndex + folder.rowCount));
-    if ((!folder.collapsed && folder.hiddenCount > 0) || folder.canShowLess) {
+    if (
+      (!folder.collapsed && (folder.hiddenCount > 0 || folder.olderCount > 0)) ||
+      folder.canShowLess
+    ) {
       out.push({
         type: "v2-project-folder-more",
         key: `v2-project-folder-more:${folder.key}`,
         folderKey: folder.key,
         hiddenCount: folder.collapsed ? 0 : folder.hiddenCount,
+        olderCount: folder.collapsed ? 0 : folder.olderCount,
       });
     }
   }
@@ -626,7 +641,8 @@ export function projectFolderListItemsAreEqual(
   return (
     prev.type === "v2-project-folder-more" &&
     prev.folderKey === item.folderKey &&
-    prev.hiddenCount === item.hiddenCount
+    prev.hiddenCount === item.hiddenCount &&
+    prev.olderCount === item.olderCount
   );
 }
 

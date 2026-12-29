@@ -12956,6 +12956,16 @@
   "b93a0fc300745519": "Det gick inte att synkronisera meddelanden",
   "31bba4f1e8eedc76": "Synkroniserar meddelanden…",
   "df4264a13829e7f0": "Läser in meddelanden…",
+  "ffffd4dc3058b332": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Visa ", ["count"], " äldre tråd"],
+        "other": ["Visa ", ["count"], " äldre trådar"]
+      }
+    ]
+  ],
   "ed12ae36a17a12b7": [
     [
       "count",
