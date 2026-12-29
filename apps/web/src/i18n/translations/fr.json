@@ -23573,6 +23573,16 @@
   "9d6b5434e893cd47": "Le fichier n’existait pas à ce tour.",
   "973a1feb2b6b5484": [["label"], ". Ouvrir le fichier"],
   "c60f18d6ebeec4ed": "Lire à voix haute, à partir du texte sélectionné s'il y en a",
+  "ffffd4dc3058b332": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Afficher ", ["count"], " fil plus ancien"],
+        "other": ["Afficher ", ["count"], " fils plus anciens"]
+      }
+    ]
+  ],
   "a822b1f3ba6b5441": "Arrêter la limitation",
   "97367dc1493ec1c4": "Limiter au rythme d'utilisation",
   "237081c3029e827f": "Impossible de modifier la limitation",

@@ -23540,6 +23540,16 @@
   "9d6b5434e893cd47": "Die Datei existierte in diesem Zug noch nicht.",
   "973a1feb2b6b5484": [["label"], ". Datei öffnen"],
   "c60f18d6ebeec4ed": "Vorlesen, ab dem markierten Text, falls vorhanden",
+  "ffffd4dc3058b332": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " älteren Thread anzeigen"],
+        "other": [["count"], " ältere Threads anzeigen"]
+      }
+    ]
+  ],
   "a822b1f3ba6b5441": "Drosselung beenden",
   "97367dc1493ec1c4": "An Nutzungstempo anpassen",
   "237081c3029e827f": "Drosselung konnte nicht geändert werden",

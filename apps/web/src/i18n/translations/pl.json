@@ -25130,6 +25130,18 @@
   "9d6b5434e893cd47": "Plik nie istniał w tej turze.",
   "973a1feb2b6b5484": [["label"], ". Otwórz plik"],
   "c60f18d6ebeec4ed": "Czytaj na głos, od zaznaczonego tekstu, jeśli jest",
+  "ffffd4dc3058b332": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Pokaż ", ["count"], " starsze wątki"],
+        "many": ["Pokaż ", ["count"], " starszych wątków"],
+        "one": ["Pokaż ", ["count"], " starszy wątek"],
+        "other": ["Pokaż ", ["count"], " starszego wątku"]
+      }
+    ]
+  ],
   "a822b1f3ba6b5441": "Wyłącz ograniczanie tempa",
   "97367dc1493ec1c4": "Dopasuj do tempa użycia",
   "237081c3029e827f": "Nie udało się zmienić ograniczania tempa",

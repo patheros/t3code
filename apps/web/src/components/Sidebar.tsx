@@ -1,5 +1,8 @@
 import { SidebarViewMenu } from "./sidebar/SidebarViewMenu";
-import { isThreadInActivityWindow } from "@t3tools/client-runtime/state/thread-activity-window";
+import {
+  countThreadsOutsideActivityWindow,
+  isThreadInActivityWindow,
+} from "@t3tools/client-runtime/state/thread-activity-window";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useGT, useMessages, plural, part } from "gt-react";
 import { m } from "../i18n/messages";
@@ -484,6 +487,8 @@ function useSidebarThreads(input: {
   readonly folderGroups: readonly SidebarProjectSnapshot[] | null;
   // Keeps folders with no active threads, so a project the user filtered to or pinned can start one.
   readonly keepEmptyFolders: (group: SidebarProjectSnapshot) => boolean;
+  // Open threads the activity window hides, by `environmentId:projectId`.
+  readonly olderCountByProject: ReadonlyMap<string, number> | null;
 }) {
   const {
     projectScopeKey,
@@ -497,7 +502,16 @@ function useSidebarThreads(input: {
     departingThreadKey,
     folderGroups,
     keepEmptyFolders: keepEmpty,
+    olderCountByProject,
   } = input;
+  const olderCountOf = (group: SidebarProjectSnapshot) =>
+    olderCountByProject === null
+      ? 0
+      : group.memberProjectRefs.reduce(
+          (sum, ref) =>
+            sum + (olderCountByProject.get(`${ref.environmentId}:${ref.projectId}`) ?? 0),
+          0,
+        );
   const shelfRouteThreadKey = routeRowThreadKey === departingThreadKey ? null : routeRowThreadKey;
   // Folders already separate the work, so boring mode has no Working shelf.
   const workingShelfEnabled =
@@ -587,7 +601,11 @@ function useSidebarThreads(input: {
   const projectFolders =
     folderGroups === null
       ? null
-      : groupSidebarThreadsByProject(folderGroups, activeThreads, keepEmpty).map((folder) => {
+      : groupSidebarThreadsByProject(
+          folderGroups,
+          activeThreads,
+          (group) => keepEmpty(group) || olderCountOf(group) > 0,
+        ).map((folder) => {
           const collapsed = !resolveProjectExpanded(
             projectExpandedById,
             sidebarFolderExpansionKeys(folder.group),
@@ -608,6 +626,7 @@ function useSidebarThreads(input: {
                   ...routeThreadOnly(tail, routeRowThreadKey),
                 ],
             hiddenThreads: listsAll ? EMPTY_THREADS : hidden,
+            olderCount: collapsed ? 0 : olderCountOf(folder.group),
             canShowLess: showAll && hidden.length > 0,
           };
         });
@@ -1183,12 +1202,37 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const nowMinute = useNowMinute();
   // The minute tick is UTC without an offset.
   const nowMs = Date.parse(`${nowMinute}:00Z`);
+  // Projects whose older threads the user asked to see; only until the window changes.
+  const [shownOlder, setShownOlder] = useState<{
+    readonly hours: number | null;
+    readonly projectKeys: ReadonlySet<string>;
+  }>(() => ({ hours: null, projectKeys: new Set() }));
+  const shownOlderKeys =
+    shownOlder.hours === appliedActivityWindowHours ? shownOlder.projectKeys : null;
+  const isShownOlder = (thread: EnvironmentThreadShell) =>
+    shownOlderKeys?.has(`${thread.environmentId}:${thread.projectId}`) === true;
+  const activityWindow = { nowMs, withinHours: appliedActivityWindowHours };
   const threads =
     appliedActivityWindowHours === null
       ? loadedThreads
-      : loadedThreads.filter((thread) =>
-          isThreadInActivityWindow(thread, { nowMs, withinHours: appliedActivityWindowHours }),
+      : loadedThreads.filter(
+          (thread) => isShownOlder(thread) || isThreadInActivityWindow(thread, activityWindow),
         );
+  const olderCountByProject =
+    appliedActivityWindowHours === null
+      ? null
+      : countThreadsOutsideActivityWindow(
+          loadedThreads.filter((thread) => !isShownOlder(thread)),
+          activityWindow,
+        );
+  const showOlderInProjectFolder = (group: SidebarProjectSnapshot) =>
+    setShownOlder({
+      hours: appliedActivityWindowHours,
+      projectKeys: new Set([
+        ...(shownOlderKeys ?? []),
+        ...group.memberProjectRefs.map((ref) => `${ref.environmentId}:${ref.projectId}`),
+      ]),
+    });
   const promotingDraftThreadKeys = usePromotingDraftThreadKeys();
   const listedThreads =
     promotingDraftThreadKeys.length === 0
@@ -1370,6 +1414,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       : null,
     keepEmptyFolders: (group) =>
       scopedProjectGroups.length > 0 || (group.pinned && !group.archived),
+    olderCountByProject,
   });
 
   const setThreadGroups = useSetThreadGroups();
@@ -4059,6 +4104,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         for (const folder of projectFolders) {
                           const folderRow = sidebarFolderRowId(folder.group.projectKey);
                           const showMore = !folder.collapsed && folder.hiddenThreads.length > 0;
+                          const showOlder = !showMore && folder.olderCount > 0;
                           items.push(
                             <SidebarProjectFolderHeader
                               key={`project-folder:${folder.group.projectKey}`}
@@ -4073,7 +4119,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           for (const thread of folder.threads) {
                             items.push(renderThreadRow(thread, "active", folderRow));
                           }
-                          if (showMore || folder.canShowLess) {
+                          if (showMore || showOlder || folder.canShowLess) {
                             items.push(
                               <li
                                 key={`project-folder-more:${folder.group.projectKey}`}
@@ -4084,13 +4130,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                   data-sidebar-row={`${folderRow}:more`}
                                   data-sidebar-parent={folderRow}
                                   onClick={() =>
-                                    toggleProjectFolderShowAll(folder.group.projectKey)
+                                    showOlder
+                                      ? showOlderInProjectFolder(folder.group)
+                                      : toggleProjectFolderShowAll(folder.group.projectKey)
                                   }
                                   className={REVEAL_ROW_CLASS_NAME}
                                 >
                                   <ChevronDownIcon
                                     aria-hidden
-                                    className={cn("size-4 shrink-0", !showMore && "rotate-180")}
+                                    className={cn(
+                                      "size-4 shrink-0",
+                                      !showMore && !showOlder && "rotate-180",
+                                    )}
                                   />
                                   {showMore
                                     ? gt`${plural(
@@ -4100,7 +4151,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                           other: part`Show ${{ count: folder.hiddenThreads.length }} more`,
                                         },
                                       )}`
-                                    : gt`Show less`}
+                                    : showOlder
+                                      ? gt`${plural(
+                                          { count: folder.olderCount },
+                                          {
+                                            one: part`Show ${{ count: folder.olderCount }} older thread`,
+                                            other: part`Show ${{ count: folder.olderCount }} older threads`,
+                                          },
+                                        )}`
+                                      : gt`Show less`}
                                 </button>
                               </li>,
                             );

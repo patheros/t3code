@@ -23466,6 +23466,16 @@
   "9d6b5434e893cd47": "El archivo no existía en este turno.",
   "973a1feb2b6b5484": [["label"], ". Abrir archivo"],
   "c60f18d6ebeec4ed": "Leer en voz alta, desde el texto seleccionado si lo hay",
+  "ffffd4dc3058b332": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Mostrar ", ["count"], " hilo anterior"],
+        "other": ["Mostrar ", ["count"], " hilos anteriores"]
+      }
+    ]
+  ],
   "a822b1f3ba6b5441": "Dejar de limitar el ritmo",
   "97367dc1493ec1c4": "Limitar al ritmo de uso",
   "237081c3029e827f": "No se pudo cambiar el límite de ritmo",

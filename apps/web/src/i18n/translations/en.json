@@ -23180,6 +23180,16 @@
   "9d6b5434e893cd47": "The file did not exist at this turn.",
   "973a1feb2b6b5484": [["label"], ". Open file"],
   "c60f18d6ebeec4ed": "Read aloud, from the selected text if any",
+  "ffffd4dc3058b332": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Show ", ["count"], " older thread"],
+        "other": ["Show ", ["count"], " older threads"]
+      }
+    ]
+  ],
   "a822b1f3ba6b5441": "Stop throttling",
   "97367dc1493ec1c4": "Throttle to usage pace",
   "237081c3029e827f": "Failed to change throttling",

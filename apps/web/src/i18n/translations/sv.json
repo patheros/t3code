@@ -23307,6 +23307,16 @@
   "9d6b5434e893cd47": "Filen fanns inte vid den här turen.",
   "973a1feb2b6b5484": [["label"], ". Öppna fil"],
   "c60f18d6ebeec4ed": "Läs upp, från den markerade texten om det finns någon",
+  "ffffd4dc3058b332": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Visa ", ["count"], " äldre tråd"],
+        "other": ["Visa ", ["count"], " äldre trådar"]
+      }
+    ]
+  ],
   "a822b1f3ba6b5441": "Sluta begränsa takten",
   "97367dc1493ec1c4": "Begränsa till användningstakten",
   "237081c3029e827f": "Det gick inte att ändra takbegränsningen",
