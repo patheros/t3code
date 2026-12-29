@@ -34,6 +34,7 @@ import {
 import { HomeScreen } from "./HomeScreen";
 import { THREAD_ACTIVITY_WINDOW_HOURS, useHomeListOptions } from "./home-list-options";
 import { useActivityWindowThreads } from "./useActivityWindowThreads";
+import { useSearchEverywhere } from "./useSearchEverywhere";
 import {
   runWhenHomeCovered,
   useAtomValueWhileVisible,
@@ -189,6 +190,10 @@ export function HomeRouteScreen() {
     resolveHomeProjectFilterScopes(projectScopes, projects, listOptions)?.map(
       (scope) => scope.key,
     ) ?? null;
+  const { filters: searchFilters, searchEverywhere } = useSearchEverywhere(
+    { selectedEnvironmentId, selectedProjectKeys },
+    searching,
+  );
   const selectionResetKey = `${selectedEnvironmentId ?? "all"}:${selectedProjectKeys?.join(",") ?? "all"}:${listOptions.activityWithinHours ?? "any"}:${searchQuery.trim()}`;
   const openProjectPicker = () =>
     navigation.navigate("ThreadListProjectFilter", { projects: projectFilterOptions });
@@ -312,8 +317,9 @@ export function HomeRouteScreen() {
         projects={projects}
         projectSortOrder={listOptions.projectSortOrder}
         searchQuery={searchQuery}
-        selectedEnvironmentId={selectedEnvironmentId}
-        selectedProjectKeys={selectedProjectKeys}
+        selectedEnvironmentId={searchFilters.selectedEnvironmentId}
+        selectedProjectKeys={searchFilters.selectedProjectKeys}
+        onSearchEverywhere={searchEverywhere}
         selection={effectiveSelection}
         threads={threads}
         olderCountByProject={olderCountByProject}

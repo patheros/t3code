@@ -67,6 +67,7 @@ import { requestThreadMessageJump } from "./threadMessageJump";
 import { useThreadListSearchMatches } from "./useThreadListSearchMatches";
 import { THREAD_ACTIVITY_WINDOW_HOURS, useHomeListOptions } from "../home/home-list-options";
 import { useActivityWindowThreads } from "../home/useActivityWindowThreads";
+import { useSearchEverywhere } from "../home/useSearchEverywhere";
 import {
   combineHomeProjectScopes,
   resolveHomeProjectFilterScopes,
@@ -94,6 +95,7 @@ import {
   ThreadListV2Row,
   ThreadListV2SettledShelfHeader,
   ThreadListV2ShowMoreRow,
+  ThreadListSearchEverywhereRow,
   ThreadListV2SnoozedShelfHeader,
   ThreadListV2WorkingShelfHeader,
 } from "./thread-list-v2-items";
@@ -223,8 +225,13 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   const availableEnvironmentIds = new Set(
     environments.map((environment) => environment.environmentId),
   );
-  const { options, setSelectedEnvironmentId, setSelectedProjectKeys, setActivityWithinHours } =
-    useHomeListOptions(availableEnvironmentIds);
+  const {
+    options: listOptions,
+    setSelectedEnvironmentId,
+    setSelectedProjectKeys,
+    setActivityWithinHours,
+  } = useHomeListOptions(availableEnvironmentIds);
+  const { filters: options, searchEverywhere } = useSearchEverywhere(listOptions, searching);
   // Search reaches every thread; the activity window only trims the resting list.
   const activityWithinHours = searching ? null : options.activityWithinHours;
   const { threads, olderCountByProject, showOlderInProjects } = useActivityWindowThreads(
@@ -854,9 +861,15 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
             onPress={props.onOpenEnvironmentSettings}
           />
         </View>
+      ) : searchEverywhere && !threadSearch.isPending ? (
+        <ThreadListSearchEverywhereRow pane="sidebar" onPress={searchEverywhere} />
       ) : null}
     </View>
   );
+  const searchEverywhereFooter =
+    searchEverywhere && listItems.length > 0 ? (
+      <ThreadListSearchEverywhereRow pane="sidebar" onPress={searchEverywhere} />
+    ) : null;
 
   if (Platform.OS === "ios") {
     return (
@@ -899,6 +912,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
                 scrollEventThrottle={16}
                 showsVerticalScrollIndicator={false}
                 style={styles.threadList}
+                ListFooterComponent={searchEverywhereFooter}
                 ListEmptyComponent={listEmpty}
               />
             </GestureDetector>
@@ -962,6 +976,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
                 scrollEventThrottle={16}
                 showsVerticalScrollIndicator={false}
                 style={styles.threadList}
+                ListFooterComponent={searchEverywhereFooter}
                 ListEmptyComponent={listEmpty}
               />
             </GestureDetector>
