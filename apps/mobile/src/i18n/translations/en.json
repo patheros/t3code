@@ -14011,6 +14011,7 @@
   "4383d048ffb84306": "Throttled to usage pace. Messages send right away while on pace.",
   "4077b43bd978993b": ["Throttled to usage pace. The next message waits until ", ["time"], "."],
   "7e32d205ecf88fb7": [["provider"], " is ahead of its usage pace. Back on pace ", ["time"], "."],
+  "97367dc1493ec1c4": "Throttle to usage pace",
   "a822b1f3ba6b5441": "Stop throttling",
   "788b1ff48f84f272": "Throttle this chat",
   "5ea6b41a572fa93e": "see the marked-up copy",

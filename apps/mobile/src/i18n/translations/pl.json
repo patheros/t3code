@@ -15333,6 +15333,7 @@
   "4383d048ffb84306": "Ograniczono do tempa użycia. W tempie wiadomości są wysyłane od razu.",
   "4077b43bd978993b": ["Ograniczono do tempa użycia. Następna wiadomość czeka do ", ["time"], "."],
   "7e32d205ecf88fb7": [["provider"], " wyprzedza tempo użycia. Powrót do tempa ", ["time"], "."],
+  "97367dc1493ec1c4": "Dopasuj do tempa użycia",
   "a822b1f3ba6b5441": "Wyłącz ograniczanie tempa",
   "788b1ff48f84f272": "Ogranicz ten czat",
   "5ea6b41a572fa93e": "zobacz kopię z oznaczeniami",

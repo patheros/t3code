@@ -15,6 +15,8 @@ import {
 import { RowPressable } from "../../components/ui/RowPressable";
 import { CustomSnoozeSheet } from "./CustomSnoozeSheet";
 import { appAtomRegistry } from "../../state/atom-registry";
+import { serverEnvironment } from "../../state/server";
+import { threadThrottledAtom, threadThrottleKey, throttlePatch } from "../../state/threadThrottle";
 import { threadArrangementOpenAtom } from "../../state/thread-order";
 import { staleThreadRowEnvironmentIdsAtom, threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -1311,6 +1313,13 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
 
   const visitThread = useAtomCommand(threadEnvironment.visit, { reportFailure: false });
   const markThreadUnread = useAtomCommand(threadEnvironment.markUnread, { reportFailure: false });
+  const throttled = useAtomValue(
+    threadThrottledAtom(threadThrottleKey(thread.environmentId, thread.id)),
+  );
+  const canUpdateSettings = useAtomValue(
+    serverEnvironment.updateSettings.permissionAtom(thread.environmentId),
+  );
+  const updateSettings = useAtomCommand(serverEnvironment.updateSettings);
   const handleAcknowledgeWoke = useCallback(() => {
     if (selectionMode) {
       onToggleMultiSelect?.(thread);
@@ -1509,10 +1518,21 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
         },
         m,
       ),
+      ...(throttled !== null && canUpdateSettings
+        ? [
+            {
+              id: "throttle",
+              title: throttled ? gt`Stop throttling` : gt`Throttle to usage pace`,
+              image: "clock",
+            } satisfies MenuAction,
+          ]
+        : []),
     ],
     [
       gt,
       m,
+      throttled,
+      canUpdateSettings,
       props.titleRegenerationSupported,
       thread.latestRun,
       thread.runtime,
@@ -1703,6 +1723,12 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       if (nativeEvent.event === "rename") handleRename();
       if (nativeEvent.event === "regenerate-title") handleRegenerateTitle();
       if (nativeEvent.event === "turn-into-project") void turnThreadIntoProject(thread);
+      if (nativeEvent.event === "throttle" && throttled !== null) {
+        void updateSettings({
+          environmentId: thread.environmentId,
+          input: { patch: throttlePatch(thread.environmentId, thread.id, !throttled) },
+        });
+      }
       if (nativeEvent.event === "mark-unread") {
         void markThreadUnread({
           environmentId: thread.environmentId,
@@ -1783,6 +1809,8 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       handleUnsettle,
       handleUnsnooze,
       markThreadUnread,
+      throttled,
+      updateSettings,
       setCustomSnoozeOpen,
       snoozePresets,
       props.snoozePresets,
