@@ -31,13 +31,15 @@ export function ThreadPaceCard(props: {
   );
   const updateSettings = useAtomCommand(serverEnvironment.updateSettings, { reportFailure: false });
   const [pending, setPending] = useState(false);
-  const [, setDismissed] = useState(0);
+  // State, not only the map: the React Compiler caches a render's read of a module-level map.
+  const [dismissal, setDismissal] = useState<{ key: string; resetsAt: number } | null>(null);
   const { throttledThreadIds } = props;
   if (throttledThreadIds === undefined || !canUpdate) return null;
   const throttled = throttledThreadIds.includes(props.threadId);
   const hold = paceHold(props.provider?.usageLimits, props.model, now);
   const dismissKey = `${props.environmentId}:${props.threadId}`;
-  const dismissedReset = dismissedUntilReset.get(dismissKey);
+  const dismissedReset =
+    dismissal?.key === dismissKey ? dismissal.resetsAt : dismissedUntilReset.get(dismissKey);
   if (!throttled && (hold === null || (dismissedReset ?? 0) >= hold.resetsAt)) return null;
   const setThrottled = async (next: boolean) => {
     setPending(true);
@@ -84,7 +86,7 @@ export function ThreadPaceCard(props: {
             disabled={pending}
             onPress={() => {
               dismissedUntilReset.set(dismissKey, hold.resetsAt);
-              setDismissed((count) => count + 1);
+              setDismissal({ key: dismissKey, resetsAt: hold.resetsAt });
             }}
           />
         ) : null}
