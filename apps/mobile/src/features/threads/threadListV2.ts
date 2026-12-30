@@ -880,10 +880,7 @@ export function buildThreadListV2Items(input: {
     });
   }
   const settledShelfHeaderIndex = shelves.settledCount > 0 ? items.length : null;
-  const renderedSettledThreadsGroups = threadGroupRows(
-    shelves.renderedSettledThreads,
-    partition.settledThreads,
-  );
+  const renderedSettledThreadsGroups = threadGroupRows(shelves.renderedSettledThreads);
   for (const thread of shelves.renderedSettledThreads) {
     items.push({
       thread,

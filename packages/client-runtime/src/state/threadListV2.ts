@@ -1005,9 +1005,8 @@ export function buildThreadListV2Items(input: {
   const push = (
     threads: ReadonlyArray<EnvironmentThreadShell>,
     shape: Pick<ThreadListV2Item, "variant" | "snoozed" | "pinned">,
-    loaded = threads,
   ) => {
-    const outlines = shape.variant === "folder" ? null : threadGroupRows(threads, loaded);
+    const outlines = shape.variant === "folder" ? null : threadGroupRows(threads);
     for (const thread of threads) {
       items.push({
         thread,
@@ -1039,11 +1038,7 @@ export function buildThreadListV2Items(input: {
   const snoozedShelfHeaderIndex = shelves.snoozedCount > 0 ? items.length : null;
   push(shelves.visibleSnoozedThreads, { variant: "slim", snoozed: true, pinned: false });
   const settledShelfHeaderIndex = shelves.settledCount > 0 ? items.length : null;
-  push(
-    shelves.renderedSettledThreads,
-    { variant: "slim", snoozed: false, pinned: false },
-    partition.settledThreads,
-  );
+  push(shelves.renderedSettledThreads, { variant: "slim", snoozed: false, pinned: false });
   const last = items.at(-1);
   if (last) {
     items[items.length - 1] = { ...last, isLast: true };

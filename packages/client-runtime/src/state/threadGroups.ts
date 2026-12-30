@@ -149,34 +149,35 @@ function groupDifferences<T extends GroupMember>(
 }
 
 export interface ThreadGroupRow {
-  /** The group name and member count, on the first row of the group only. */
+  /** The group name, on the first row of the group only. */
   readonly heading: string | null;
+  /** Where the row sits in its group, so rows can draw one shared card. */
+  readonly position: "first" | "middle" | "last";
   readonly differences: GroupDifferences;
 }
 
 export function groupRowsEqual(a: ThreadGroupRow | undefined, b: ThreadGroupRow | undefined) {
-  return a === b || (a?.heading === b?.heading && a?.differences === b?.differences);
+  return (
+    a === b ||
+    (a?.heading === b?.heading && a?.position === b?.position && a?.differences === b?.differences)
+  );
 }
 
 // Native virtual lists render a heading with the first row so that shelf offsets
-// and swipe targets still refer to individual threads. `loaded` is every loaded thread of the
-// shelf when `threads` is one page of it: a group with members below the page counts as "3+".
-export function threadGroupRows(
-  threads: readonly EnvironmentThreadShell[],
-  loaded: readonly EnvironmentThreadShell[] = threads,
-) {
+// and swipe targets still refer to individual threads. A group with one listed member reads
+// as a plain row.
+export function threadGroupRows(threads: readonly EnvironmentThreadShell[]) {
   const rows = new Map<EnvironmentThreadShell, ThreadGroupRow>();
-  const loadedGroups = loaded === threads ? null : threadGroups(loaded);
-  for (const [id, members] of threadGroups(threads)) {
+  for (const members of threadGroups(threads).values()) {
+    if (members.length < 2) continue;
     const differences = groupDifferences(members, (t) => `${t.environmentId}:${t.projectId}`);
-    const more = (loadedGroups?.get(id)?.length ?? 0) > members.length ? "+" : "";
-    for (const thread of members) {
+    members.forEach((thread, index) => {
       rows.set(thread, {
-        heading:
-          thread === members[0] ? `${thread.group!.name}  ·  ${members.length}${more}` : null,
+        heading: index === 0 ? thread.group!.name : null,
+        position: index === 0 ? "first" : index === members.length - 1 ? "last" : "middle",
         differences,
       });
-    }
+    });
   }
   return rows;
 }

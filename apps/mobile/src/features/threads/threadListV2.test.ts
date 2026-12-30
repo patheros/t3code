@@ -591,9 +591,19 @@ describe("buildThreadListV2Items settled paging", () => {
     const first = page(3);
     expect(first.ids).toEqual(["g-new", "a", "b"]);
     expect(first.layout.hiddenSettledCount).toBe(40);
-    expect(first.layout.items[0]?.outline?.heading).toBe("Group  ·  1+");
+    // One listed member reads as a plain row.
+    expect(first.layout.items[0]?.outline).toBeUndefined();
     // Show more adds threads in settled order; members gather under the one heading.
-    expect(page(5).ids).toEqual(["g-new", "g-39", "g-38", "a", "b"]);
+    const more = page(5);
+    expect(more.ids).toEqual(["g-new", "g-39", "g-38", "a", "b"]);
+    expect(more.layout.items.map((item) => item.outline?.position)).toEqual([
+      "first",
+      "middle",
+      "last",
+      undefined,
+      undefined,
+    ]);
+    expect(more.layout.items[0]?.outline?.heading).toBe("Group");
     // The open thread stays listed with its group when it is below the page.
     expect(page(3, "g-0").ids).toEqual(["g-new", "g-0", "a", "b"]);
   });
